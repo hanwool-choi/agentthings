@@ -14,7 +14,7 @@ void main(){vec3 a=g(v)+texture2D(b,v).rgb*.20;float L=dot(a,vec3(.2126,.7152,.0
 const fin=M(`float h(vec2 p){p=fract(p*vec2(443.897,441.423)+f*.173);p+=dot(p,p.yx+19.19);return fract((p.x+p.y)*p.x);}
 float Y(vec3 a){return dot(a,vec3(.2126,.7152,.0722));}
 void main(){vec3 a=texture2D(t,v).rgb;vec3 ch=vec3(0.);float w=0.;for(int x=-2;x<3;x++)for(int y=-1;y<2;y++){vec3 k=texture2D(t,v+vec2(x,y)*px).rgb;ch+=k-Y(k);w++;}ch/=w;
- float l=Y(a),n=Y(texture2D(t,v+vec2(0.,px.y*1.2)).rgb)+Y(texture2D(t,v-vec2(0.,px.y*1.2)).rgb)+Y(texture2D(t,v+vec2(px.x*1.2,0.)).rgb)+Y(texture2D(t,v-vec2(px.x*1.2,0.)).rgb);float dt=clamp(l-n*.25,-.09,.09);l+=dt*.75;
+ float l=Y(a),n=Y(texture2D(t,v+vec2(0.,px.y*1.2)).rgb)+Y(texture2D(t,v-vec2(0.,px.y*1.2)).rgb)+Y(texture2D(t,v+vec2(px.x*1.2,0.)).rgb)+Y(texture2D(t,v-vec2(px.x*1.2,0.)).rgb);float dt=clamp(l-n*.25,-.09,.09);l+=dt*.50;
  vec2 g=floor(v/px/1.4);float z=(h(g)+h(g+7.3)-1.);l+=z*mix(.013,.007,l);gl_FragColor=vec4(vec3(l)+ch,1.);}`);
 let W,Ht,A,B,C,D;const rt=(w,h)=>new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,depthBuffer:false});
 const go=(m,i,o,w,h)=>{m.uniforms.t.value=i;m.uniforms.px.value.set(1/w,1/h);q.material=m;r.setRenderTarget(o);r.render(s,cam)};
