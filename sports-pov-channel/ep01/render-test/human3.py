@@ -1,6 +1,7 @@
 """Garments cut as real patterns + solved in cloth.cpp; hair with real hairline; proper boots."""
 from human2 import *
 import human2,struct
+from parts4 import hands4,gloves4,legs4,boots4
 T='helper-tights'
 def interp(x,xs,ys):return np.interp(x,xs,ys)
 def hull_r(pts,nb=72):
@@ -67,32 +68,35 @@ class Human3(Human):
             if nohead and b.startswith(HEAD):return False
             if b.startswith(('spine','pelvis','root','breast')) and -.02<z<.38:return False
             if b.startswith(('upperarm','lowerarm01')):return False
-            if gloves and b.startswith(('metacarpal','finger','wrist','lowerarm')):return False
+            if b.startswith(('metacarpal','finger','wrist','lowerarm','upperleg','lowerleg')):return False
             return True
         s.parts['body']=s.mesh('body','body',bodypred,[sk],0,1);s.col=s.mesh('col','body',lambda b,z:True,[sk],0,0);s.col.hide_render=True
+        s.AZ=J('joint-l-ankle')[2]
         arms=('shoulder','upperarm01','upperarm02')+(('lowerarm',) if long else ())
-        sh=s.panel('shorts',lambda b,z:b.startswith(('pelvis','root','upperleg','spine05','spine04')) and -.41<z<.045,kit('shorts',K['shorts'],K['shorts'],rough=.62,tile=.018),.006);P=s.get(sh)
+        sh=s.panel('shorts',lambda b,z:b.startswith(('pelvis','root','upperleg','spine05','spine04')) and -.300<z<.045,kit('shorts',K['shorts'],K['shorts'],rough=.62,tile=.018),.006);P=s.get(sh)
         for sd in(1,-1):
             hip=J('joint-%s-upper-leg'%('l' if sd>0 else 'r'));kn=J('joint-%s-knee'%('l' if sd>0 else 'r'));w=np.clip((-P[:,2]-.015)/.09,0,1)*np.clip(P[:,0]*sd/.03,0,1);P=drape(P,w,hip+(hip-kn)*.1,kn,lambda t:np.interp(t,[0,.12,.42],[.004,.012,.030]),.985)
-        s.put(sh,P,1.0);s.reg(sh,1.02,pin=lambda q,e,h:q[:,2]>q[:,2].max()-.022,md=lambda q,e,h:np.interp(q[:,2],[-.40,-.05,.03],[.05,.025,.01]))
+        s.put(sh,P,1.0);s.reg(sh,1.02,pin=lambda q,e,h:q[:,2]>q[:,2].max()-.022,md=lambda q,e,h:np.interp(q[:,2],[-.30,-.05,.03],[.05,.025,.01]))
         if not long:
-            sl=s.panel('sleeve',lambda b,z:b.startswith(('lowerarm','upperarm02')),kit('sleeve',K['sleeve'],K['sleeve'],rough=.7,tile=.016),.0035);s.put(sl,s.get(sl),1.0);s.reg(sl,1.07,pin=lambda q,e,h:(abs(q[:,0])<abs(q[:,0]).min()+.03),md=lambda q,e,h:np.full(len(q),.012))
-        st=s.panel('shirt',lambda b,z:(tor(b) and -.115<z<zt+.03) or b.startswith(arms),kit('shirt',K['shirt'],K['trim'],tile=.042,pat=K.get('pat')),.005);P=s.get(st);tw=s.gw(st,lambda b:tor(b) or b.startswith('shoulder'))
+            sl=s.panel('sleeve',lambda b,z:b.startswith(('lowerarm','upperarm02','wrist')),kit('sleeve',K['sleeve'],K['sleeve'],rough=.7,tile=.016),.0035,clamp=lambda q:s.cuff(q,.006));s.put(sl,s.get(sl),1.0);s.reg(sl,1.07,pin=lambda q,e,h:(abs(q[:,0])<abs(q[:,0]).min()+.03),md=lambda q,e,h:np.full(len(q),.012))
+        st=s.panel('shirt',lambda b,z:(tor(b) and -.115<z<zt+.03) or b.startswith(arms),kit('shirt',K['shirt'],K['trim'],tile=.042,pat=K.get('pat')),.005,clamp=s.cuff if long else None);P=s.get(st);tw=s.gw(st,lambda b:tor(b) or b.startswith('shoulder'))
         # torso drop from chest, arms as tubes
         w=np.clip(tw*1.6-.3,0,1)*np.interp(P[:,2],[.36,.47],[1,0]);P=drape(P,w,np.array([0,-.035,.62]),np.array([0,-.035,-.2]),lambda t:np.interp(t,[.15,.35,.75],[.010,.020,.026]),.985)
         for sd in(1,-1):
             c='l' if sd>0 else 'r';a=J(f'joint-{c}-shoulder');e=J(f'joint-{c}-elbow');w=(1-tw)*(P[:,0]*sd>0);d=lambda t:np.interp(t,[.0,.10,.22,.30],[.004,.011,.017,.013 if long else .020])
             aw=s.gw(st,lambda b:b.startswith('lowerarm'));P=drape(P,np.clip(w*1.5-.3,0,1)*(1-aw),a+(a-e)*.15,e,d,.975)
         s.put(st,P,1.0);s.reg(st,1.055 if long else 1.035,pin=lambda q,e,h:(e<.012)&(q[:,2]>.5),md=lambda q,e,h:np.where((abs(q[:,0])<.2)&(q[:,2]>zt-.09),.012,np.where(abs(q[:,0])>.24,.045,np.interp(q[:,2],[-.1,.2,.45],[.13,.075,.035]))),under=('shorts','sleeve'))
-        s.panel('socks',lambda b,z:b.startswith(('lowerleg','foot')) and z<-.425,kit('sock',K['socks'],K['socks'],K.get('band'),.85,.016,.8,.3),.0045,keep=True)
-        s.mesh('undersh',T,lambda b,z:b.startswith(('pelvis','root','upperleg','spine05')) and -.30<z<.02,[kit('us',K['shorts'],K['shorts'])],.002,1)
-        s.proxy('boots',K['boot'],texmat('boot',MH+K['boot']+'_diffuse.png',.38,sat=K.get('bootsat',.1),val=K.get('bootval',1)),1,cut=lambda p:p[2]<J('joint-l-ankle')[2]+.018)
-        if gloves:s.mesh('gloves','body',lambda b,z:b.startswith(('wrist','metacarpal','finger','lowerarm02')),[kit('glove',gloves,gloves,rough=.55,tile=.011,macro=.35)],.0075,2)
+        s.panel('socks',lambda b,z:b.startswith(('lowerleg','foot')) and s.AZ-.034<z<-.395,kit('sock',K['socks'],K['socks'],K.get('band'),.85,.016,.7,.10),.0045,clamp=lambda q:np.stack([q[:,0]*0,q[:,1]*0,-np.maximum(q[:,2]+.425,0)*.98],1))
+        s.mesh('undersh',T,lambda b,z:b.startswith(('pelvis','root','upperleg','spine05')) and -.22<z<.02,[kit('us',K['shorts'],K['shorts'])],.002,1)
+        boots4(s,K['boot'],seed);legs4(s,K['skin'],skinval,skinsat,seed)
+        gloves4(s,seed) if gloves else hands4(s,K['skin'],skinval,skinsat,seed)
         if not nohead:
             for n,d,mt in(('eyes','eyes/high-poly/high-poly',texmat('eye',MH+'eyes/materials/brown_eye.png',.06)),('brow','eyebrows/eyebrow012/eyebrow012',None),('lash','eyelashes/eyelashes01/eyelashes01',None)):s.proxy(n,d,mt or texmat(n,MH+d+'.png',.6,True,val=.35),1 if n=='eyes' else 0)
             s.hair3(seed)
-    def panel(s,name,pred,mt,off,keep=False):
+    def panel(s,name,pred,mt,off,keep=False,clamp=None):
         o=s.mesh(name,T,pred,[mt],off,0);bpy.context.view_layer.objects.active=o;m=o.modifiers.new('s0','SUBSURF');m.levels=m.render_levels=2;m.boundary_smooth='ALL';bpy.ops.object.modifier_move_to_index(modifier='s0',index=0);bpy.ops.object.modifier_apply(modifier='s0');me=o.data
+        if clamp:
+            q=s.get(o);k=clamp(q);q=q+k;me.vertices.foreach_set('co',q.astype('f').ravel());me.update();cl=np.linalg.norm(k,axis=1)>1e-9;b=bmesh.new();b.from_mesh(me);bmesh.ops.delete(b,geom=[f for f in b.faces if all(cl[v.index] for v in f.verts)],context='FACES');b.to_mesh(me);b.free();me.update()
         b=bmesh.new();b.from_mesh(me);L=[];q=np.array([v.co for v in b.verts]);top=q[:,2].max()
         for e in b.edges:
             if e.is_boundary:c=(e.verts[0].co+e.verts[1].co)/2;L.append((('hem' if name in('shirt','shorts','sleeve','socks') and abs(c.z-q[:,2].min())<.14 and abs(c.x)<.3 and name!='sleeve' else 'edge'),e.verts[0].co.copy(),e.verts[1].co.copy()))
@@ -103,6 +107,11 @@ class Human3(Human):
                 kd=kdtree.KDTree(len(S)*3);[kd.insert(a.lerp(c,(j+.5)/3),i*3+j) for i,(a,c) in enumerate(S) for j in range(3)];kd.balance();d=np.array([kd.find(Vector(p))[2] for p in q])
             at=me.attributes.new(k,'FLOAT','POINT');at.data.foreach_set('value',d.astype('f'))
         s.parts[name]=o;return o
+    def cuff(s,q,T0=-.034):
+        d=np.zeros_like(q)
+        for c,sg in(('l',1),('r',-1)):
+            W=s.v[BF[f'joint-{c}-hand'][0]].mean(0);E=s.v[BF[f'joint-{c}-elbow'][0]].mean(0);a=W-E;L=np.linalg.norm(a);a/=L;t=(q-W)@a;m=(q[:,0]*sg>0)&(t>T0)&(np.linalg.norm(q-W-np.outer(t,a),axis=1)<.09);d-=np.outer(np.where(m,(t-T0)*.98,0),a)
+        return d
     def get(s,o):a=np.empty(len(o.data.vertices)*3,'f');o.data.vertices.foreach_get('co',a);return a.reshape(-1,3).astype(float)
     def gw(s,o,f):
         nm={g.index:g.name for g in o.vertex_groups};r=np.zeros(len(o.data.vertices))

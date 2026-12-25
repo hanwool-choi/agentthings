@@ -30,9 +30,12 @@ def put(p,f,loc,z):
 f0=K[0];H.pose({},1,(f0[2][0],f0[2][1],.95),yaw)
 for f,p,l,z in K:put(p,PR+f,l,z)
 c=H.col;t=time.time();gn={g['o'].name for g in H.garments};obs=[o for o in bpy.data.objects if o.type=='MESH' and o.parent==H.arm and o is not c and o.name not in gn]
-sol=solve(H,range(1,PR+N+1))
+FF=[int(x) for x in os.environ['FF'].split(',')] if os.environ.get('FF') else None
+if FF:obs+=[g['o'] for g in H.garments];sol={}
+else:sol=solve(H,range(1,PR+N+1))
 out={o.name:[] for o in obs};heads=[]
 for f in range(1,PR+N+1):
+    if FF and f-PR not in FF or f<PR:continue
     sc.frame_set(f)
     if f>=PR:
         dg=bpy.context.evaluated_depsgraph_get()
@@ -42,12 +45,17 @@ for f in range(1,PR+N+1):
         hb=H.arm.pose.bones['head'];heads.append((np.array(H.arm.matrix_world@hb.matrix),np.array(H.arm.matrix_world@H.arm.pose.bones['toe1-2.R'].tail)))
 out.update({k:v[PR-1:] for k,v in sol.items()})
 sc.frame_set(PR);dg=bpy.context.evaluated_depsgraph_get();keep=[]
-for o in obs:
+for o in obs[:len(obs)-(len(H.garments) if FF else 0)]:
     me=bpy.data.meshes.new_from_object(o.evaluated_get(dg));me.name='M_'+o.name;k=bpy.data.objects.new('K_'+o.name,me);k['src']=o.name;keep.append(k)
 for g in H.garments:
     o=g['o'];me=o.data.copy();me.name='M_'+o.name;k=bpy.data.objects.new('K_'+o.name,me);k['src']=o.name;m=k.modifiers.new('sub','SUBSURF');m.levels=m.render_levels=1;k.modifiers.new('sol','SOLIDIFY').thickness=.0014;keep.append(k)
 if 'hair' in H.parts:
     h=H.parts['hair'];rest=H.arm.data.bones['head'].matrix_local.copy();k=bpy.data.objects.new('K_hair',h.data);k['rest']=[x for r in rest for x in r];keep.append(k)
-bpy.data.libraries.write(f'{who}.blend',set(keep),fake_user=True)
-np.save(f'{who}.npy',{'v':{k:np.stack(v) for k,v in out.items()},'h':heads},allow_pickle=True)
-print(who,round(time.time()-t),{k:v[0].shape for k,v in out.items()},'toe@16',heads[16][1],'eye@16',heads[16][0][:3,3])
+OUTN=who+('_ff' if FF else '');bpy.data.libraries.write(f'{OUTN}.blend',set(keep),fake_user=True)
+from sockfix import fold
+def rst(o):
+    a=np.empty(len(o.data.vertices)*3,'f');o.data.attributes['rest'].data.foreach_get('vector',a);return a.reshape(-1,3)
+for k in out:out[k]=np.stack(out[k])
+out[who+'_socks'],_=fold(rst(H.parts['socks']),rst(H.parts['boots']),out[who+'_socks'])
+np.save(f'{OUTN}.npy',{'v':{k:np.stack(v) for k,v in out.items()},'h':heads},allow_pickle=True)
+0 if FF else print(who,round(time.time()-t),{k:v[0].shape for k,v in out.items()},'toe@16',heads[16][1],'eye@16',heads[16][0][:3,3])
