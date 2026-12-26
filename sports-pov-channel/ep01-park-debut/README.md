@@ -14,7 +14,7 @@
 | `scene5.py` | 경기장·잔디·조명·카메라, Blender Cycles 렌더 |
 | `post/` | 색 보정, 번짐, 센서 노이즈 (Three.js) |
 | `audio.py` | 관중 함성, 발소리, 타격음 합성 |
-| `pass.sh`, `final.sh` | 전체 렌더, 조립 |
+| `pass.sh`, `final.sh` | 전체 렌더, 조립. 167번 프레임은 공 카메라가 수비수를 통과하므로 `NOCAM=def2 FR=167`로 따로 렌더 |
 
 기본 인체와 의류·손·피부 계산 코드(`human2.py`~`human3.py`, `parts4.py`, `cloth.cpp`, `limbs.cpp`, `detail.cpp`)는 `../ep02-son-burnley/render-test/`에 있다.
 

@@ -230,4 +230,7 @@ if __name__=='__main__':
             v,t=dbg.split('@');a,b=[tuple(map(float,z.split(','))) for z in v.split('>')];setup('pov',float(t),1.);co.animation_data_clear();co.location=a;co.rotation_quaternion=camq(Vector(b)-Vector(a),0);c.angle=math.radians(float(E('FV','50')))
         else:kind,t,dt=EDL[f];setup(kind,t,dt);lin(co);lin(ball)
         r.motion_blur_shutter=.30
+        for w in filter(None,E('NOCAM','').split(',')):   # NOCAM=def2: keep shadows, but do not draw an actor the ball camera flies through
+            for o in [x[0] for x in ACT[w]['o']]+[ACT[w]['hair']]:
+                if o:o.visible_camera=False
         sc.frame_set(CF);r.filepath=fp;bpy.ops.render.render(write_still=True);log(f'{f} {EDL[f][0]} t={EDL[f][1]:.1f}')
