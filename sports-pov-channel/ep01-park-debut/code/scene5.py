@@ -28,6 +28,8 @@ for w in WHO+([] if E('NOCL') else [c for c in CL if CL[c][0] in WHO]):
         it=(4 if part in('hands','gloves') else 2 if part=='body' and CX else 0) if far else 0
         if it:   # drop subdivision levels on distant figures; surviving vertices index into the solved data
             n0=len(me.vertices);at=me.attributes.new('vid','INT','POINT');at.data.foreach_set('value',np.arange(n0,dtype='i4'));md=o.modifiers.new('d','DECIMATE');md.decimate_type='UNSUBDIV';md.iterations=it;bpy.context.view_layer.update();m2=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()));o.modifiers.clear();ix=np.empty(len(m2.vertices),'i4');m2.attributes['vid'].data.foreach_get('value',ix);o.data=me=m2
+        if part in('shorts','undersh') and os.path.exists(f'{EP}d/{w}.hide.npz'):   # faces always under the shirt are not drawn
+            import bmesh;hd=np.load(f'{EP}d/{w}.hide.npz')[part];hd=hd if ix is None else hd[ix];at=me.attributes.new('vk','INT','POINT');at.data.foreach_set('value',np.arange(len(me.vertices),dtype='i4'));bm=bmesh.new();bm.from_mesh(me);bmesh.ops.delete(bm,geom=[v_ for v_ in bm.verts if hd[v_.index]],context='VERTS');bm.to_mesh(me);bm.free();k_=np.empty(len(me.vertices),'i4');me.attributes['vk'].data.foreach_get('value',k_);ix=k_ if ix is None else ix[k_]
         me.polygons.foreach_set('use_smooth',[True]*len(me.polygons))
         for n in'pcn':o.shape_key_add(name=n,from_mix=False)
         sk=me.shape_keys;sk.use_relative=False
