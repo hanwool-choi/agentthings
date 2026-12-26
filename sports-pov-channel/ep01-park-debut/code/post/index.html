@@ -1,0 +1,25 @@
+<!doctype html><body style="margin:0"><canvas id=c></canvas><script type="importmap">{"imports":{"three":"/three/build/three.module.js"}}</script><script type=module>
+// Broadcast camera pass (Three.js): lens, bloom, grade, 4:2:0 chroma, detail enhancer, sensor noise.
+import * as T from 'three';
+const r=new T.WebGLRenderer({canvas:c,preserveDrawingBuffer:true});r.outputColorSpace=T.LinearSRGBColorSpace;const cam=new T.OrthographicCamera(-1,1,1,-1,0,1),q=new T.Mesh(new T.PlaneGeometry(2,2)),s=new T.Scene();s.add(q);
+const V='varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',H='precision highp float;varying vec2 v;uniform sampler2D t,b;uniform vec2 px,d;uniform float f;';
+const M=(fs,u)=>new T.ShaderMaterial({vertexShader:V,fragmentShader:H+fs,uniforms:{t:{value:null},b:{value:null},px:{value:new T.Vector2()},d:{value:new T.Vector2()},f:{value:0},...u},depthTest:false});
+const bright=M('void main(){vec3 k=vec3(0.);for(int x=-1;x<2;x++)for(int y=-1;y<2;y++){vec3 a=texture2D(t,v+vec2(x,y)*px*2.).rgb;k+=a*smoothstep(.78,1.,max(a.r,max(a.g,a.b)));}gl_FragColor=vec4(k/9.,1.);}');
+const blur=M('void main(){vec3 k=vec3(0.);float w=0.;for(int i=-9;i<10;i++){float g=exp(-float(i*i)/32.);k+=texture2D(t,v+d*px*float(i)).rgb*g;w+=g;}gl_FragColor=vec4(k/w,1.);}');
+const cam1=M(`vec2 lens(vec2 u,float k){vec2 p=u-.5;p.x*=px.y/px.x;float r2=dot(p,p);p*=1.+k*(r2-.25);p.x*=px.x/px.y;return p+.5;}
+vec3 g(vec2 u){float R=texture2D(t,lens(u,.0012)).r,B=texture2D(t,lens(u,-.0012)).b;return vec3(R,texture2D(t,lens(u,.0)).g,B);}
+void main(){vec3 a=g(v)+texture2D(b,v).rgb*.42;float L=dot(a,vec3(.2126,.7152,.0722));
+ vec3 q=max(a,0.);q=pow(q,vec3(.90));float l0=dot(q,vec3(.2126,.7152,.0722));q=mix(vec3(l0),q,.93);q=q*q*(3.-2.*q)*.30+q*.70;
+ q*=.93;float cm=max(q.r,max(q.g,q.b)),cn=min(q.r,min(q.g,q.b)),cs=(cm-cn);float kit=max(smoothstep(.12,.34,q.r-max(q.g,q.b*1.05)),smoothstep(.12,.34,q.b-max(q.r,q.g)));q=mix(q,mix(vec3(dot(q,vec3(.30,.40,.30))),q,.86)*.80,kit);float sh=1.-smoothstep(.0,.34,l0);q+=sh*vec3(.020,.008,.030);q*=vec3(1.0,.995,1.01);float hl=smoothstep(.70,1.,l0);q=mix(q,vec3(dot(q,vec3(.2126,.7152,.0722)))*vec3(1.,.995,.97),hl*.35);
+ vec2 e=v-.5;q*=1.-.16*dot(e,e)*1.6;gl_FragColor=vec4(q,1.);}`);
+const fin=M(`float h(vec2 p){p=fract(p*vec2(443.897,441.423)+f*.173);p+=dot(p,p.yx+19.19);return fract((p.x+p.y)*p.x);}
+float Y(vec3 a){return dot(a,vec3(.2126,.7152,.0722));}
+void main(){vec3 a=texture2D(t,v).rgb;vec3 ch=vec3(0.);float w=0.;for(int x=-2;x<3;x++)for(int y=-1;y<2;y++){vec3 k=texture2D(t,v+vec2(x,y)*px).rgb;ch+=k-Y(k);w++;}ch/=w;
+ float l=Y(a),n=Y(texture2D(t,v+vec2(0.,px.y*1.2)).rgb)+Y(texture2D(t,v-vec2(0.,px.y*1.2)).rgb)+Y(texture2D(t,v+vec2(px.x*1.2,0.)).rgb)+Y(texture2D(t,v-vec2(px.x*1.2,0.)).rgb);float dt=clamp(l-n*.25,-.09,.09);l+=dt*.50;
+ vec2 g=floor(v/px/1.4);float z=(h(g)+h(g+7.3)-1.);l+=z*mix(.020,.010,l);gl_FragColor=vec4(vec3(l)+ch,1.);}`);
+let W,Ht,A,B,C,D;const rt=(w,h)=>new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,depthBuffer:false});
+const go=(m,i,o,w,h)=>{m.uniforms.t.value=i;m.uniforms.px.value.set(1/w,1/h);q.material=m;r.setRenderTarget(o);r.render(s,cam)};
+window.run=async(u,f)=>{const t=await new T.TextureLoader().loadAsync(u),w=t.image.width,h=t.image.height;t.minFilter=T.LinearFilter;t.generateMipmaps=false;if(w!=W){W=w;Ht=h;r.setSize(w,h);A=rt(w>>1,h>>1);B=rt(w>>1,h>>1);C=rt(w,h)}
+ go(bright,t,A,w,h);for(const k of[1,2.4,5.]){blur.uniforms.d.value.set(k,0);go(blur,A.texture,B,w>>1,h>>1);blur.uniforms.d.value.set(0,k);go(blur,B.texture,A,w>>1,h>>1)}
+ cam1.uniforms.b.value=A.texture;go(cam1,t,C,w,h);fin.uniforms.f.value=f+1;go(fin,C.texture,null,w,h);t.dispose();return c.toDataURL('image/png')};window.ready=1;
+</script>

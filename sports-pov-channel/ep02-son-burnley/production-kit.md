@@ -1,4 +1,4 @@
-# 1편 제작 키트: He was trying to pass
+# 2편 제작 키트: He was trying to pass
 
 손흥민의 번리전 골, 2019년 12월 7일. 세로 9:16, 약 21초.
 
