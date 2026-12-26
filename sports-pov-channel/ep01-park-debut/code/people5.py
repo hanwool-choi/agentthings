@@ -31,7 +31,7 @@ def look_local(H,q,f,w):
     b=act.ball(f) if w not in('pal','mat2') else act.A['hero'].pos(f)+np.array([0,0,1.62]);W=Quaternion((0,0,1),q['yaw'])@Quaternion((0,1,0),q['roll'])@Quaternion((1,0,0),q['pitch']);return W.inverted()@(Vector(b)-Vector((q['x'],q['y'],1.)))
 if __name__=='__main__':
     w=sys.argv[1];fast='--fast' in sys.argv;t0=time.time();H=make(w);print('built',round(time.time()-t0),flush=True);pre,L=frames(w,H);f0,f1=act.RANGE[w];sc=bpy.context.scene;vl=bpy.context.view_layer
-    gn={g['o'].name for g in H.garments};obs=[o for o in bpy.data.objects if o.type=='MESH' and o.parent==H.arm and o is not H.col and o.name not in gn];gs=H.garments;OUT=f'{EP}d/{w}'+('_f' if fast else '')
+    gn={g['o'].name for g in H.garments};obs=[o for o in bpy.data.objects if o.type=='MESH' and o.parent==H.arm and o is not H.col and o.name not in gn];gs=H.garments;OUT=f'{EP}d/{w}'+('_f' if fast else os.environ.get('SUF',''))
     nf=len(L);mm={};hd=[];B=[];SK={i:[] for i in range(len(gs))}
     step=[('p',q) for q in pre]*(0 if fast else 1)+[(i,q) for i,q in enumerate(L)]
     for i,q in step:
