@@ -1,6 +1,6 @@
 // node render.cjs <scene path without extension> <out.mp4 | out_dir> [frames a-b or a,b,c] [--png]
 const http=require('http'),fs=require('fs'),path=require('path'),{spawn}=require('child_process'),{chromium}=require('playwright');
-const root=path.resolve(__dirname,'..'),three=process.env.THREE||'/tmp/claude-0/s/708839520543/scratchpad/pv/node_modules/three';
+const root=path.resolve(__dirname,'..'),three=process.env.THREE||path.join(root,'node_modules/three');
 const mt={'.html':'text/html','.js':'text/javascript','.json':'application/json','.png':'image/png','.bin':'application/octet-stream'};
 (async()=>{const [sc,out,fr]=process.argv.slice(2);const sp=path.resolve(sc);
  const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]);const f=u.startsWith('/three/')?path.join(three,u.slice(7)):u.startsWith('/scene.')?sp+path.extname(u):path.join(root,u);fs.readFile(f,(e,b)=>{if(e){r.writeHead(404);return r.end();}r.writeHead(200,{'content-type':mt[path.extname(f)]||'text/plain'});r.end(b);});}).listen(0);

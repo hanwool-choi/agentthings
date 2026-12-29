@@ -3,3 +3,4 @@ __pycache__/
 *.npz
 /scenes/*.json
 !/scenes/*/data/*.npz
+node_modules/

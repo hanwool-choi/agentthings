@@ -61,7 +61,7 @@ python3 build/sound.py /tmp/park.wav 20.7333 /tmp/park_sound.json
 
 첫 줄에 `--generic`을 붙이면 실존 선수를 닮은 얼굴과 이름 대신 일반 얼굴과 등번호로 나옵니다.
 
-필요한 것: Python(numpy, scipy, Pillow, opencv, bpy), Node, Playwright 크로미움, three.js(`THREE` 환경 변수로 위치 지정), ffmpeg. `build/`를 다시 돌리려면 MakeHuman 자료와 google-research/football 동작 파일도 있어야 합니다. 완성된 `assets/`가 들어 있어 장면을 그리기만 할 때는 필요 없지만, 장면 파일을 새로 계산하려면 동작 파일이 필요합니다.
+필요한 것: Python(numpy, scipy, Pillow, opencv, bpy), Node, Playwright 크로미움, three.js(이 폴더에서 `npm install --no-save three@0.170.0`, 또는 `THREE` 환경 변수로 위치 지정), ffmpeg. `build/`를 다시 돌리려면 MakeHuman 자료와 google-research/football 동작 파일도 있어야 합니다. 위치는 `MPFB_DATA`, `MH_SYS`, `MOCAP` 환경 변수로 정합니다. 완성된 `assets/`가 들어 있어 장면을 그리기만 할 때는 필요 없지만, 장면 파일을 새로 계산하려면 동작 파일이 필요합니다.
 
 ## 원본과 맞추는 순서
 

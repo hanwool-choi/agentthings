@@ -5,7 +5,7 @@ import gzip,json,math,os,sys,numpy as np,bpy
 from PIL import Image,ImageFilter
 from mathutils.bvhtree import BVHTree
 from mathutils import Vector
-D='/home/user/makehumancommunity/mpfb2/src/mpfb/data/';MH='/tmp/claude-0/s/708839520543/scratchpad/bl/mh/sys/';A=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','assets/')
+D=os.environ.get('MPFB_DATA','/home/user/makehumancommunity/mpfb2/src/mpfb/data')+'/';MH=os.environ.get('MH_SYS','/tmp/claude-0/s/708839520543/scratchpad/bl/mh/sys')+'/';A=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','assets/')
 def loadobj(p):
     V=[];VT=[];F={};U={};g='x'
     for l in open(p):

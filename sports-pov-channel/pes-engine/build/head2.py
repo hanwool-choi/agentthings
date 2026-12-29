@@ -6,7 +6,7 @@ from mathutils.bvhtree import BVHTree
 from mathutils import Vector
 from PIL import Image
 from scipy.ndimage import gaussian_filter as GF,distance_transform_edt as EDT
-D='/home/user/makehumancommunity/mpfb2/src/mpfb/data/';MH='/tmp/claude-0/s/708839520543/scratchpad/bl/mh/sys/';A=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','assets/')
+D=os.environ.get('MPFB_DATA','/home/user/makehumancommunity/mpfb2/src/mpfb/data')+'/';MH=os.environ.get('MH_SYS','/tmp/claude-0/s/708839520543/scratchpad/bl/mh/sys')+'/';A=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','assets/')
 def slim(P):
     """neck stump no wider than a neck, so that it drops into the collar"""
     P=P.copy();zc=-.036;r=np.hypot(P[:,0],P[:,2]-zc);low=np.clip((1.560-P[:,1])/.014,0,1)*np.clip((.030-P[:,2])/.02,0,1);lim=.0575;k=np.where(r>lim,1-low*(1-lim/np.maximum(r,1e-6)),1.);P[:,0]*=k;P[:,2]=zc+(P[:,2]-zc)*k;return P

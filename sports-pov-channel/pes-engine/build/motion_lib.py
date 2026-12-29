@@ -4,7 +4,7 @@ Axes: y up, z forward, x = player's left. Quaternions x,y,z,w."""
 import sys,os,glob,json,math,numpy as np
 H=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,H)
 from quat import *
-SC='/tmp/claude-0/s/708839520543/scratchpad/pes/mocap/';GF='/home/user/google-research/football/third_party/gfootball_engine/data/media/animations/'
+SC=os.environ.get('MOCAP','/tmp/claude-0/s/708839520543/scratchpad/pes/mocap')+'/';GF='/home/user/google-research/football/third_party/gfootball_engine/data/media/animations/'
 B=json.load(open(H+'/../assets/body.json'));NB=B['bones'];PA=B['parent'];J=np.array(B['joint'],float);IX={n:i for i,n in enumerate(NB)}
 F45={'L':axq([0,0,1],-45),'R':axq([0,0,1],45)}
 # ---------- football clips (keyframes, 1/100 s)
