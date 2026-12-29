@@ -103,7 +103,7 @@ if __name__=='__main__':
             while ImageFont.truetype(FB,s).getlength(t)>w*2*.93:s-=2
             d.text(((i+.5)*w*2,h),t,font=ImageFont.truetype(FB,s),fill=fg,anchor='mm')
         im.resize((w*len(T),h),Image.LANCZOS).save(A+name)
-    RD=(206,24,40);WH=(238,238,240);led('boards19.png',[('MEMORY CARD FC',WH,(40,40,46)),('MEMORY CARD FC',RD,WH)]);led('boards19b.png',[('PRESS START',(226,222,238),(70,60,130)),('8MB OF GOALS',(214,210,232),(40,36,90))])
+    RD=(206,24,40);WH=(238,238,240);led('boards19.png',[('8MB MEMORIES',WH,(40,40,46)),('8MB MEMORIES',RD,WH)]);led('boards19b.png',[('PRESS START',(226,222,238),(70,60,130)),('8MB MEMORIES',(214,210,232),(40,36,90))])
     boot={'yel':((214,214,60),(40,40,40)),'cyan':((60,170,220),(240,240,240)),'gold':((150,134,104),(230,226,210)),'dk':((40,40,46),(200,200,205))}
     for nm,(base,mark) in boot.items():
         im=Image.new('RGB',(256,256),base);d=ImageDraw.Draw(im)

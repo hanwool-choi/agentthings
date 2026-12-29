@@ -8,7 +8,7 @@ def f(m):
     global k;k+=1;ids.append((k,re.sub('<.*?>','',m.group(1))));return f'<h2 id="plan-{k}">{m.group(1)}</h2>'
 h=re.sub(r'<h2>(.*?)</h2>',f,h);h=h.replace('<table>','<div class="tw"><table class="stack">').replace('</table>','</table></div>')
 im=base64.b64encode(open(sys.argv[1],'rb').read()).decode();nav=''.join(f'<a href="#plan-{i}">{n}</a>' for i,n in ids[1:])
-open(R+'plan.html','w').write(f'''<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>MEMORY CARD FC 채널 기획</title>
+open(R+'plan.html','w').write(f'''<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>8MB MEMORIES 채널 기획</title>
 <meta name="claude:search" content="축구 명장면을 플스2 시절 게임 그래픽으로 재구현하는 채널의 기획서. 컨셉, 한 편의 구성, 원본 일치 판정 기준, 얼굴 제작 방식, 라인업, 운영 규칙.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">

@@ -104,7 +104,7 @@ def crowd(name,main,share,frames=4,seed=0,dark=(34,36,44)):
             if r.random()<.18:d.line([cx-w*.8,top+25,cx+w*.8,top+25],fill=main[0]+(255,),width=6)
     im=im.resize((512,64*frames),Image.BOX);a=np.asarray(im).astype('f').copy();a[...,:3]*=(1+.10*rng.normal(0,1,a.shape[:2]))[...,None];a[...,3]=np.where(a[...,3]>110,255,0);Image.fromarray(np.clip(a,0,255).astype('uint8')).save(A+f'crowd_{name}.png')
 def boards(brand):
-    T=[('MEMORY CARD FC',(248,248,246),(196,28,38)),('8MB OF GOALS',(20,40,120),(250,220,60)),('CONTINUE?',(18,18,22),(120,220,120)),('PRESS START',(232,60,36),(255,255,255)),('NO COMMENTARY NEEDED',(240,240,236),(20,60,150)),('SAVE DATA',(18,96,60),(250,250,250))] if not brand else brand
+    T=[('8MB MEMORIES',(248,248,246),(196,28,38)),('ONE MORE GAME',(20,40,120),(250,220,60)),('CONTINUE?',(18,18,22),(120,220,120)),('PRESS START',(232,60,36),(255,255,255)),('NO COMMENTARY NEEDED',(240,240,236),(20,60,150)),('SAVE DATA',(18,96,60),(250,250,250))] if not brand else brand
     im=Image.new('RGB',(2048*2,64*2));d=ImageDraw.Draw(im);w=4096//len(T)
     for i,(t,bg,fg) in enumerate(T):
         d.rectangle([i*w,0,(i+1)*w,128],fill=bg);s=92
