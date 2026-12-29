@@ -6,8 +6,8 @@ def players(names,t,fade_out=True):
     """poses at main-shot time t (25 fps frames, any fraction); short gaps at the ends are held out of the picture"""
     P=[];g=2*np.asarray(t)
     for x in names:
-        z=np.load(f'fit_{x}.npz');g0=int(z['g0']);f=f'rt_{x}.npz'
-        if not os.path.exists(f) or os.path.getmtime(f)<max(os.path.getmtime(f'fit_{x}.npz'),0):p=retarget(z['X'],float(z['h']));np.savez(f,R=p.R,root=p.root)
+        src=f'arm_{x}.npz' if os.path.exists(f'arm_{x}.npz') else f'fit_{x}.npz';z=np.load(src);g0=int(z['g0']);f=f'rt_{x}.npz'
+        if not os.path.exists(f) or os.path.getmtime(f)<os.path.getmtime(src):p=retarget(z['X'],float(z['h']));np.savez(f,R=p.R,root=p.root)
         q=np.load(f);R,ro=q['R'],q['root'];n=len(R);u=np.clip(g-g0,0,n-1);i=np.minimum(u.astype(int),n-2);a=(u-i);v=((g>=g0-.01)&(g<=g0+n-1+.01)).astype(float);P.append((nl(R[i],R[i+1],a[:,None]),ro[i]*(1-a[:,None])+ro[i+1]*a[:,None],np.zeros(len(g)),v))
     return P
 BF=pickle.load(open('ballfull.pkl','rb'));NET=np.load('net4.npy')

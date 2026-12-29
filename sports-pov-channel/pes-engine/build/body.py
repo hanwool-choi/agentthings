@@ -167,7 +167,7 @@ def shirt():
     neck=lambda p:np.minimum(p[:,1]-(1.499-.36*(p[:,2]+.025)),.112-np.hypot(p[:,0],p[:,2]+.026))
     hem=lambda p:.876+.010*np.cos(np.clip(np.arctan2(p[:,0]/.2,p[:,2]/.15),-9,9)*2)-p[:,1]
     cuff=lambda p:np.where(dA(p)<dT(p),arm(p)[0]-.550,-1.)
-    arml=lambda p:np.where(p[:,1]>1.0,np.minimum(np.abs(p[:,0])-(.165-.10*np.clip((1.36-p[:,1])/.10,-.4,.5)),(dT(p)-dA(p))+.030),dT(p)-dA(p))
+    arml=lambda p:np.where(p[:,1]>1.0,np.minimum(np.abs(p[:,0])-(.165-.10*np.clip((1.36-p[:,1])/.10,-.4,-.05)),(dT(p)-dA(p))+.030-.075*np.clip((1.350-p[:,1])/.040,0,1)),dT(p)-dA(p))   # under the armpit only the arm itself is sleeve
     side=lambda p:p[:,2]+.004
     for fn in(neck,hem,cuff):V,T,f=split(V,T,fn(V));c=f[T];T=T[~((c>=-1e-9).all(1)&(c.sum(1)>1e-9))]
     SH_=.214   # where a short sleeve ends (texture row .45, as on the plain body)
@@ -290,7 +290,7 @@ for sd,s in((1,'L'),(-1,'R')):
     # palm faces the thigh: thin axis = x' (outwards), wide axis = z
     tube('hand',None,[(H0-.012*hd,.017,.026,0),(H0+.03*hd,.017,.038,.35),(H0+.075*hd+np.array([0,0,.002]),.014,.040,.8),(H0+.090*hd,.010,.036,1)],8,sd,hw,uvf=huv,cap=True)
     inn=np.array([-c45,-c45,0]);     # towards the palm
-    for nm,cu in(('open',.25),('fist',1.)):
+    for nm,cu in(('open',.62),('fist',1.)):   # open: loosely curled, as in a run
         for fi,(z,ln) in enumerate(((.027,.070),(.009,.080),(-.009,.075),(-.026,.060))):
             a=H0+.084*hd+np.array([0,0,z]);an=[.25*cu+.12,.9*cu+.25,1.9*cu+.35] if nm=='open' else [1.35,2.75,3.6]
             pts=[a];d0=hd
