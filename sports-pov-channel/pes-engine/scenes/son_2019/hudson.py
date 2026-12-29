@@ -1,7 +1,7 @@
 """on-screen layer of the Son episode: frame-exact entries for every part"""
 import numpy as np,os
 from scipy.ndimage import gaussian_filter1d as G
-SP=dict(name='North London White',c1='#f2f4f8',c2='#16204f',pat='band',dot='#4aa3ff');BU=dict(name='Lancashire Claret',c1='#7a1f35',c2='#8fc9e8',pat='half',dot='#ff5a4a')
+SP=dict(name='Tottenham Hotspur',crest='crest_tot.png',c1='#f2f4f8',c2='#16204f',pat='band',dot='#4aa3ff');BU=dict(name='Burnley',crest='crest_bur.png',c1='#7a1f35',c2='#8fc9e8',pat='half',dot='#ff5a4a')
 SAFE=dict(top=104,bottom=726)            # clear of the app's own buttons (512-wide grid of a 1080x1920 picture)
 CLOCK=30*60+55-20/25                     # he takes the ball with 30:55 on the clock (frame 20 of the shot)
 WIPE=.26   # half length of the replay wipe in seconds

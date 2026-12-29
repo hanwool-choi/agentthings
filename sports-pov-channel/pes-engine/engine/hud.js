@@ -2,14 +2,14 @@
 import {Menu,swirl} from './menu.js';
 export class Hud{
   constructor(m){this.m=m;this.cv=document.createElement('canvas');this.cv.width=m.w;this.cv.height=m.h;this.x=this.cv.getContext('2d');this.k=m.w/512;}
-  async init(){await document.fonts.ready;this.img={};for(const n of this.m.himg||[]){const i=new Image();i.src='/assets/'+n;await i.decode();this.img[n]=i;}}
+  async init(){await document.fonts.ready;this.img={};for(const n of new Set([...(this.m.himg||[]),...(this.m.teams||[]).map(t=>t.crest).filter(Boolean)])){const i=new Image();i.src='/assets/'+n;await i.decode();this.img[n]=i;}}
   back(p){return swirl(this.m.w,this.m.h,p);}
   // text on the 512-wide grid
   t(s,x,y,h,o={}){const c=this.x,k=this.k;c.save();c.translate(x*k,y*k);c.scale((o.sx||1.2),1);c.font=`${o.w||700} ${h*k}px "Liberation Sans","Noto Sans CJK KR",sans-serif`;c.textAlign=o.a||'left';c.textBaseline='middle';c.lineJoin='round';if(o.ol!==0){c.lineWidth=(o.ol||2.2)*k;c.strokeStyle=o.oc||'rgba(10,12,20,.92)';c.strokeText(s,0,0);}c.fillStyle=o.c||'#f4f6f8';c.fillText(s,0,0);const w=c.measureText(s).width*(o.sx||1.2)/k;c.restore();return w;}
   r(x,y,w,h,c){const k=this.k;this.x.fillStyle=c;this.x.fillRect(Math.round(x*k),Math.round(y*k),Math.round(w*k),Math.round(h*k));}
   grad(x,y,w,h,st){const k=this.k,g=this.x.createLinearGradient(0,y*k,0,(y+h)*k);st.forEach(([p,c])=>g.addColorStop(p,c));this.x.fillStyle=g;this.x.fillRect(Math.round(x*k),Math.round(y*k),Math.round(w*k),Math.round(h*k));}
-  // plain original club shield: two colours and initials
-  crest(x,y,s,t){const c=this.x,k=this.k;c.save();c.translate(x*k,y*k);c.scale(s*k/24,s*k/24);const p=()=>{c.beginPath();c.moveTo(-11,-12);c.lineTo(11,-12);c.lineTo(11,2);c.quadraticCurveTo(10,9,0,13);c.quadraticCurveTo(-10,9,-11,2);c.closePath();};p();c.fillStyle=t.c1;c.fill();c.save();p();c.clip();c.fillStyle=t.c2;if(t.pat==='half')c.fillRect(0,-12,12,26);else if(t.pat==='band')c.fillRect(-12,-3,24,8);else c.fillRect(-4,-12,8,26);c.restore();p();c.lineWidth=2;c.strokeStyle='rgba(12,12,16,.95)';c.stroke();c.lineWidth=.8;c.strokeStyle='rgba(255,255,255,.85)';c.stroke();c.restore();}
+  // club emblem: the picture named in team.crest, else a plain two-colour shield
+  crest(x,y,s,t){const c=this.x,k=this.k,im=t.crest&&this.img[t.crest];if(im){const h=s*k*1.16,w=h*im.width/im.height;c.imageSmoothingQuality='high';c.drawImage(im,x*k-w/2,y*k-h/2,w,h);return;}c.save();c.translate(x*k,y*k);c.scale(s*k/24,s*k/24);const p=()=>{c.beginPath();c.moveTo(-11,-12);c.lineTo(11,-12);c.lineTo(11,2);c.quadraticCurveTo(10,9,0,13);c.quadraticCurveTo(-10,9,-11,2);c.closePath();};p();c.fillStyle=t.c1;c.fill();c.save();p();c.clip();c.fillStyle=t.c2;if(t.pat==='half')c.fillRect(0,-12,12,26);else if(t.pat==='band')c.fillRect(-12,-3,24,8);else c.fillRect(-4,-12,8,26);c.restore();p();c.lineWidth=2;c.strokeStyle='rgba(12,12,16,.95)';c.stroke();c.lineWidth=.8;c.strokeStyle='rgba(255,255,255,.85)';c.stroke();c.restore();}
   pos(p,x,y,w=22,h=11){const col={GK:'#d8b020',CB:'#2f6fd0',SB:'#2f6fd0',DMF:'#2f9f4a',CMF:'#2f9f4a',SMF:'#2f9f4a',AMF:'#2f9f4a',MF:'#2f9f4a',WF:'#c8322c',SS:'#c8322c',CF:'#c8322c'}[p]||'#888';this.r(x,y,w,h,'#101216');this.r(x,y+h-2,w,2,col);this.t(p,x+w/2,y+h/2-.6,8.5,{a:'center',ol:0,sx:1.05});}
   draw(f,pes){
     const c=this.x,m=this.m,W=512,H=m.h/this.k;c.clearRect(0,0,this.cv.width,this.cv.height);const T=m.teams||[];const S=m.safe||{top:26,bottom:H-26};

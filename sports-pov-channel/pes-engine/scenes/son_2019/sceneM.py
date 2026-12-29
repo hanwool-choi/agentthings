@@ -1,7 +1,7 @@
 """menu intro: sceneM.py -> vM1 (edit player), vM2 (pre-match menu)"""
 import sys,math;from common import *
 FPS=int(os.environ.get('FPS',50));K=FPS/50
-SP=dict(name='North London White',c1='#f2f4f8',c2='#16204f',pat='band',dot='#4aa3ff');BU=dict(name='Lancashire Claret',c1='#7a1f35',c2='#8fc9e8',pat='half',dot='#ff5a4a')
+SP=dict(name='Tottenham Hotspur',crest='crest_tot.png',c1='#f2f4f8',c2='#16204f',pat='band',dot='#4aa3ff');BU=dict(name='Burnley',crest='crest_bur.png',c1='#7a1f35',c2='#8fc9e8',pat='half',dot='#ff5a4a')
 TEAMS=[SP,BU]
 SPX=[('Gazzaniga',22,'GK',.03,.5),('Alderweireld',4,'CB',.19,.62),('D. Sánchez',6,'CB',.17,.40),('Vertonghen',5,'LB',.25,.14),('Aurier',24,'RB',.27,.88),('Dier',15,'DMF',.40,.36),('Sissoko',17,'CMF',.44,.64),('Son',7,'LMF',.68,.14),('Dele',20,'AMF',.66,.50),('Lucas',27,'RMF',.68,.86),('Kane',10,'CF',.87,.5)]
 BUX=[('Pope',1,'GK',.03,.5),('Tarkowski',5,'CB',.17,.62),('Mee',6,'CB',.17,.38),('Pieters',23,'LB',.24,.13),('Lowton',2,'RB',.24,.87),('Cork',4,'CMF',.45,.38),('Hendrick',13,'CMF',.45,.62),('McNeil',11,'LMF',.58,.12),('Brady',12,'RMF',.58,.88),('Rodriguez',19,'SS',.80,.36),('Wood',9,'CF',.86,.62)]

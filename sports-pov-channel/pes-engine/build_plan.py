@@ -2,7 +2,7 @@
 import re,sys,base64,os,markdown
 R=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','');old=open(R+'plan.html').read();css=re.search(r'<style>.*?</style>',old,re.S).group(0)
 if 'header img' not in css:css=css.replace('</style>','header img{width:100%;height:auto;display:block}</style>')
-t=open(R+'channel-plan.md').read().split('\n',1)[1];t=re.sub(r'\[([^\]]+)\]\((?:<[^>]*>|(?!http)[^)]*)\)',r'\1',t);h=markdown.markdown(t,extensions=['tables','sane_lists'])
+t=open(R+'channel-plan.md').read().split('\n',1)[1];t=re.sub(r'\[([^\]]+)\]\((?:<[^>]*>|(?!http)[^)]*)\)',r'\1',t);t=re.sub(r'(?m)^(?!- |\s|\|)(.+)\n(?=- )',r'\1\n\n',t);h=markdown.markdown(t,extensions=['tables','sane_lists'])
 ids=[];k=0
 def f(m):
     global k;k+=1;ids.append((k,re.sub('<.*?>','',m.group(1))));return f'<h2 id="plan-{k}">{m.group(1)}</h2>'
