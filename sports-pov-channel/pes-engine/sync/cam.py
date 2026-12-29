@@ -23,7 +23,7 @@ class Cam:
     """C centre, arrays pan, tilt, lf (log focal in pixels), roll, k1"""
     def __init__(s,C,pan,tilt,lf,roll,k1,w,h):s.C,s.pan,s.tilt,s.lf,s.roll,s.k1,s.w,s.h=np.asarray(C,float),np.atleast_1d(pan).astype(float),np.atleast_1d(tilt).astype(float),np.atleast_1d(lf).astype(float),roll,k1,w,h
     def dirs(s,i,D):
-        R=Rm(s.pan[i],s.tilt[i],s.roll);q=np.einsum('...ij,...j->...i',R,D);z=np.where(q[...,2]>1e-6,q[...,2],np.nan);x,y=q[...,0]/z,q[...,1]/z;f=np.exp(s.lf[i]);d=1+s.k1*(x*x+y*y)*(f/s.w)**2;return np.stack([s.w/2+f*x*d,s.h/2-f*y*d],-1)
+        R=Rm(s.pan[i],s.tilt[i],s.roll);q=np.einsum('...ij,...j->...i',R,D);z=np.where(q[...,2]>1e-6,q[...,2],np.nan);x,y=q[...,0]/z,q[...,1]/z;f=np.exp(s.lf[i]);d=1+s.k1*np.minimum((x*x+y*y)*(f/s.w)**2,.6);return np.stack([s.w/2+f*x*d,s.h/2-f*y*d],-1)
     def proj(s,i,P):return s.dirs(i,np.asarray(P,float)-s.C)
     def ray(s,i,uv):
         f=np.exp(s.lf[i]);x=(np.asarray(uv,float)-[s.w/2,s.h/2])/f[...,None]*[1,-1];x0=x
@@ -50,11 +50,17 @@ def linedist(c,i,uv,P):
 def grey(im):
     """white paint and posts are bright and colourless compared with grass"""
     f=im.astype(np.float32);return cv2.GaussianBlur(f.min(2),(0,0),.8)
-def tracks(a,b,nmax=140):
+def inside(p,M):
+    k=np.zeros(len(p),bool)
+    for x0,y0,x1,y1 in M or []:k|=(p[:,0]>=x0)&(p[:,0]<=x1)&(p[:,1]>=y0)&(p[:,1]<=y1)
+    return k
+def tracks(a,b,nmax=140,M=None):
     """static background matches between two frames (camera only rotates and zooms, so one homography explains them; players drop out as outliers)"""
-    ga,gb=(cv2.cvtColor(q,cv2.COLOR_BGR2GRAY) for q in(a,b));p=cv2.goodFeaturesToTrack(ga,700,.006,7)
+    ga,gb=(cv2.cvtColor(q,cv2.COLOR_BGR2GRAY) for q in(a,b));mk=np.full(ga.shape,255,np.uint8)
+    for x0,y0,x1,y1 in M or []:mk[y0:y1,x0:x1]=0   # captions and logos fixed on the screen
+    p=cv2.goodFeaturesToTrack(ga,700,.006,7,mask=mk)
     if p is None:return np.zeros((0,2)),np.zeros((0,2))
-    q,st,_=cv2.calcOpticalFlowPyrLK(ga,gb,p,None,winSize=(17,17),maxLevel=3);r,s2,_=cv2.calcOpticalFlowPyrLK(gb,ga,q,None,winSize=(17,17),maxLevel=3);p,q,r=p[:,0],q[:,0],r[:,0];ok=(st[:,0]>0)&(s2[:,0]>0)&(np.linalg.norm(p-r,axis=1)<.4);p,q=p[ok],q[ok]
+    q,st,_=cv2.calcOpticalFlowPyrLK(ga,gb,p,None,winSize=(17,17),maxLevel=3);r,s2,_=cv2.calcOpticalFlowPyrLK(gb,ga,q,None,winSize=(17,17),maxLevel=3);p,q,r=p[:,0],q[:,0],r[:,0];ok=(st[:,0]>0)&(s2[:,0]>0)&(np.linalg.norm(p-r,axis=1)<.4)&~inside(q,M);p,q=p[ok],q[ok]
     if len(p)<12:return np.zeros((0,2)),np.zeros((0,2))
     H,m=cv2.findHomography(p,q,cv2.RANSAC,1.0);m=m[:,0]>0;p,q=p[m],q[m]
     if len(p)>nmax:k=np.random.default_rng(0).choice(len(p),nmax,False);p,q=p[k],q[k]
@@ -76,28 +82,32 @@ def snap(c,g,D,rng,step=14,mc=9.):
                 if h[m]<mc or abs(r[m])>rng:continue
                 w=np.maximum(h[max(0,m-3):m+4]-h[m]*.4,0);o=float((w*r[max(0,m-3):m+4]).sum()/w.sum());out.append((i,k,j[a],*(q[j[a]]+o*nn),*nn))
     return out
-def solve(w,h,marks,imgs=None,Lq=105.,Wq=68.,C0=(-59.,18.,-47.),free_center=True,passes=((9,14),(5,12),(3,10)),verbose=True,use_k1=False):
-    """marks: {frame:{line:[[u,v],...]}}; imgs: list of frames (BGR) or None when only marked frames are wanted"""
-    PL=pitch(Lq,Wq);D=dense(PL);fr=sorted(marks);C0=np.array(C0,float)
+def solve(w,h,marks,imgs=None,Lq=105.,Wq=68.,C0=(-59.,18.,-47.),free_center=True,passes=((9,14),(5,12),(3,10)),verbose=True,use_k1=False,mask=None):
+    """marks: {frame:{line:[[u,v],...]}}; imgs: list of frames (BGR) or None when only marked frames are wanted; mask(i): rectangles on the screen to ignore"""
+    PL=dense(pitch(Lq,Wq),2.);D=dense(pitch(Lq,Wq));   # long lines must be cut up, the lens bends them
+    fr=sorted(marks);C0=np.array(C0,float)
+    lfb=lambda l:(l-np.clip(l,math.log(w*.9),math.log(w*12)))*300   # keeps the zoom in a lens-like range
     # 1. key frames alone, shared centre; coarse start by looking at the mean of the marked lines
     def start(i):
         M=marks[i];best=None
         for lf in np.log(w*np.array([1.2,1.8,2.6,3.8,5.5])):
             T=np.mean([PL[k].mean(0) for k in M],0)-C0
             for dp in(-.12,0,.12):
-                c=lambda x:Cam(C0,x[0],x[1],x[2],0,0,w,h);f=lambda x:np.concatenate([linedist(c(x),0,np.array(v,float),PL[k]) for k,v in M.items()])
+                c=lambda x:Cam(C0,x[0],x[1],x[2],0,0,w,h);f=lambda x:np.concatenate([linedist(c(x),0,np.array(v,float),PL[k]) for k,v in M.items()]+[lfb(x[2:3])])
                 x0=[math.atan2(T[0],T[2])+dp,math.asin(T[1]/np.linalg.norm(T)),lf];s=least_squares(f,x0,loss='soft_l1',f_scale=4,x_scale=[.05,.05,.2],max_nfev=40)
                 if best is None or s.cost<best.cost:best=s
         return best.x
     X=np.array([start(i) for i in fr]);nk=len(fr)
     def unk(x):return Cam(C0+x[:3]*10,x[5::3],x[6::3],x[7::3],x[3]*.05,x[4]*.1 if use_k1 else 0.,w,h)
     pr=lambda x:np.r_[x[:3]*(.4 if free_center else 1e3),x[3],x[4]]
-    f=lambda x:np.concatenate([linedist(unk(x),a,np.array(v,float),PL[k]) for a,i in enumerate(fr) for k,v in marks[i].items()]+[pr(x)])
-    s=least_squares(f,np.r_[np.zeros(5),X.ravel()],loss='soft_l1',f_scale=2.,max_nfev=80);ck=unk(s.x)
-    if verbose:e=np.abs(f(s.x)[:-5]);print(f'key frames {nk}: marks to lines median {np.median(e):.2f} px, 95% {np.percentile(e,95):.2f}; centre {ck.C.round(2).tolist()}')
+    f=lambda x:np.concatenate([linedist(unk(x),a,np.array(v,float),PL[k]) for a,i in enumerate(fr) for k,v in marks[i].items()]+[lfb(x[7::3]),pr(x)])
+    s=least_squares(f,np.r_[np.zeros(5),X.ravel()],loss='soft_l1',f_scale=3.,max_nfev=200);ck=unk(s.x)
+    if verbose:e=np.abs(f(s.x)[:-5-nk]);print(f'key frames {nk}: marks to lines median {np.median(e):.2f} px, 95% {np.percentile(e,95):.2f}; centre {ck.C.round(2).tolist()}')
     if imgs is None:return ck
     # 2. every frame: background tracks + line snapping
-    n=len(imgs);G=[grey(q) for q in imgs];TR=[tracks(imgs[i],imgs[i+1]) for i in range(n-1)]
+    n=len(imgs);G=[grey(q) for q in imgs];mk=mask or (lambda i:[]);TR=[tracks(imgs[i],imgs[i+1],M=mk(i)) for i in range(n-1)]
+    for i in range(n):
+        for x0,y0,x1,y1 in mk(i):G[i][y0:y1,x0:x1]=0
     def chain():
         """start values: carry the camera from key frame to key frame with the frame-to-frame homographies"""
         P=np.full((n,3),np.nan);W=np.zeros(n);acc=np.zeros((n,3))

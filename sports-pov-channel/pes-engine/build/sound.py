@@ -20,6 +20,24 @@ def bed(n):
     for c in(0,1):
         w=rng.normal(size=n);x=bp(w,250,1000)*1.+bp(rng.normal(size=n),900,2600)*.35;m=lp(rng.normal(size=n),.9,1);m/=m.std();b=lp(rng.normal(size=n),7,1);b/=b.std();x*=(1+.20*m+.12*b);o.append(x/x.std())
     return np.array(o)
+def groove(L,bpm=122,bar0=0):
+    """original menu loop: four-on-the-floor, off-beat hats, plucked bass, two-chord stabs"""
+    n=int(L*SR);o=np.zeros((2,n+SR));b=60/bpm;r=np.random.default_rng(11);hz=lambda m:440*2**((m-69)/12)
+    def put(x,t,g,p=0.):
+        i=int(t*SR)
+        if i<n:m=min(len(x),o.shape[1]-i);o[0,i:i+m]+=x[:m]*g*(1-max(0,p));o[1,i:i+m]+=x[:m]*g*(1+min(0,p))
+    T=lambda d:np.arange(int(d*SR))/SR;saw=lambda f,t:2*((f*t)%1)-1
+    kick=np.sin(2*np.pi*(46*T(.28)+70*(1-np.exp(-T(.28)*38))/38))*np.exp(-T(.28)*11);hat=hp(r.normal(size=int(.06*SR)),7000)*np.exp(-T(.06)*70);snr=bp(r.normal(size=int(.2*SR)),900,6000)*np.exp(-T(.2)*20)+.4*np.sin(2*np.pi*190*T(.2))*np.exp(-T(.2)*28)
+    bass=[(0,40),(.75,40),(1.5,43),(2.,45),(2.75,45),(3.25,47),(3.5,38)];ch=[[64,67,71,74,78],[61,67,69,73,76]]
+    for k in range(int(L/b)+1):
+        q=k+bar0*4;t=k*b;put(kick,t,.95);put(hat,t+b/2,.30,.25);put(hat,t+b/4,.10,-.3);put(hat,t+3*b/4,.13,-.3)
+        if q%4 in(1,3):put(snr,t,.42)
+    for bar in range(int(L/b/4)+1):
+        for a,m in bass:x=T(.30);f=hz(m);put(lp((saw(f,x)+.5*saw(f*1.005,x))*np.exp(-x*7),760),(bar*4+a)*b,.55)
+        for a in(.5,1.75,2.5,3.75):
+            x=T(.34)
+            for i,m in enumerate(ch[(bar+bar0)%2]):f=hz(m);put(lp(saw(f,x)*np.exp(-x*12),2600),(bar*4+a)*b,.085,(i-2)*.25)
+    w=int(.02*SR);o=o[:,:n];o[:,-w:]*=np.linspace(1,0,w);return np.tanh(o*1.1)
 def make(sec,ev,calm):
     n=int(sec*SR);t=np.arange(n)/SR;lv=np.interp(t,*zip(*calm));y=bed(n)*.055*lv
     mur=np.stack([voices(n,150,26,OH,0,.16),voices(n,170,26,OH,0,.16)]);y+=mur/mur.std()*.020*lv
@@ -41,6 +59,13 @@ def make(sec,ev,calm):
             for a in range(8):s=slice(a*m//8,(a+1)*m//8);c=500+2600*np.sin(np.pi*(a+.5)/8);x[s]=bp(w,c*.7,c*1.4)[s]
             x=lp(x,6000)*np.sin(np.pi*tt)**1.5;add(np.stack([x*(1-tt*.7),x*(.3+tt*.7)]),at,.16*g)
         elif k=='tick':m=int(.09*SR);tt=np.arange(m)/SR;x=(np.sin(2*np.pi*e.get('f',1320)*tt)+.4*np.sin(2*np.pi*2*e.get('f',1320)*tt))*np.exp(-tt*48);add(x,at,.10*g)
+        elif k=='ok':m=int(.22*SR);tt=np.arange(m)/SR;x=sum(np.sin(2*np.pi*f*np.maximum(tt-o,0))*np.exp(-np.maximum(tt-o,0)*20)*(tt>=o) for f,o in((1175,0),(1760,.055)));add(x,at,.10*g)
+        elif k=='rise':
+            L=e.get('len',.4);m=int(L*SR);tt=np.arange(m)/SR;st=np.floor(tt/L*9);x=np.sign(np.sin(2*np.pi*np.cumsum(520*2**(st*2/12))/SR))*.35*(1-.6*((tt/L*9)%1));add(lp(x,5200),at,.09*g)
+        elif k=='boom':m=int(1.3*SR);tt=np.arange(m)/SR;x=np.sin(2*np.pi*(34*tt+30*(1-np.exp(-tt*16))/16*2.4))*np.exp(-tt*3.6)+bp(rng.normal(size=m),90,1400)*np.exp(-tt*17)*.6;add(x,at,.46*g)
+        elif k=='save':
+            for i,f in enumerate((784,988,1175,1568)):m=int(.5*SR);tt=np.arange(m)/SR;add(np.sin(2*np.pi*f*tt)*np.exp(-tt*9)*np.clip(tt/.004,0,1),at+i*.075,.075*g)
+        elif k=='music':add(groove(e['len'],e.get('bpm',122),e.get('bar0',0)),at,.44*g)
         elif k=='clap':
             L=e.get('len',4.);m=int(L*SR);x=np.zeros((2,m))
             for _ in range(int(L*170)):

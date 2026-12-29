@@ -128,6 +128,10 @@ def misc():
     th=(np.arange(H)+.5)/H*math.pi;p=(np.arange(W)+.5)/W*2*math.pi;X=np.stack([np.sin(th)[:,None]*np.cos(p)[None],np.cos(th)[:,None]*np.ones(W)[None],np.sin(th)[:,None]*np.sin(p)[None]],-1);D=np.sort(X@V.T,-1);pent=D[...,-1]>.935;edge=np.minimum(abs(D[...,-1]-.935)*14,abs(D[...,-1]-D[...,-2])*9+(D[...,-1]>.93));im=np.where(pent[...,None],(40,44,60),(240,240,238)).astype('f');im*=np.clip(.55+edge,0,1)[...,None];save(np.asarray(Image.fromarray(im.astype('uint8')).resize((128,64),Image.LANCZOS)),'ball.png')
     # net 32x32 cell pattern
     n=np.zeros((32,32,4),'f');n[...,:3]=236;n[[0,1,16,17],:,3]=210;n[:,[0,1,16,17],3]=210;Image.fromarray(n.astype('uint8')).save(A+'net.png')
+    n=np.zeros((128,128,4),'f');n[...,:3]=240   # fine net for lenses close behind the goal
+    for o in(0,64):
+        for k,q in((0,255),(1,255),(2,150),(-1,150)):n[(o+k)%128,:,3]=np.maximum(n[(o+k)%128,:,3],q);n[:,(o+k)%128,3]=np.maximum(n[:,(o+k)%128,3],q)
+    Image.fromarray(n.astype('uint8')).save(A+'net_thin.png')
     # skin for arms/legs/hands (grey, tinted per head): 64x64
     s=np.full((64,64),205.,'f')+26*(noise(64,64,6,6,12)-.5);yy,xx=np.mgrid[0:64,0:64]/64.
     s+=16*np.cos((xx-.75)*4*math.pi)*(xx>.5)*(yy<.5);s-=34*np.exp(-(((xx-.72)/.07)**2+((yy-.345)/.03)**2))*0+18*np.exp(-(((yy-.36)/.025)**2))*(xx>.5);s-=20*np.exp(-(((yy-.40)/.02)**2))*(xx>.5)

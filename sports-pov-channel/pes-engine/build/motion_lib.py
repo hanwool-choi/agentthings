@@ -35,6 +35,11 @@ def _bd(a,b):v=J[IX[b]]-J[IX[a]];return v/np.linalg.norm(v)
 for s in 'LR':
     BD['uarm'+s]=_bd('uarm'+s,'farm'+s);BD['farm'+s]=_bd('farm'+s,'hand'+s);BD['hand'+s]=BD['farm'+s];BD['clav'+s]=_bd('clav'+s,'uarm'+s);BD['thigh'+s]=_bd('thigh'+s,'shin'+s);BD['shin'+s]=_bd('shin'+s,'foot'+s)
 Z=np.array([0,0,1.]);Y=np.array([0,1.,0]);X=np.array([1.,0,0])
+def tw(h,a,s=2.):
+    """smooth the twist direction h around the moving axis a (no jumps from frame to frame)"""
+    from scipy.ndimage import gaussian_filter1d as G
+    if len(h)<4:return h
+    h=G(h,s,axis=0,mode='nearest');h=h-a*(a*h).sum(1)[:,None];return nz(h)
 def from_dirs(d):
     """d: dict of (n,3) arrays: hipx (right hip->left hip), spine, shx (right->left shoulder), neck, headf, headu, uarmL.. farm.. hand.., thigh.. shin.. foot.. ; returns (n,19,4)"""
     n=len(d['spine']);R=np.zeros((n,19,4));u=nz(d['spine'])
@@ -43,12 +48,12 @@ def from_dirs(d):
     hd=frame(d['headf'],d['headu']);R[:,4]=hd;R[:,3]=nl(ch,hd,.5)
     fr=rot(ch,Z);fp=rot(pe,Z)
     for s in 'LR':
-        a,f=nz(d['uarm'+s]),nz(d['farm'+s]);hinge=f-a*(a*f).sum(1)[:,None];w=np.clip(np.linalg.norm(hinge,axis=1)/.35,0,1)[:,None];fb=fr-a*(a*fr).sum(1)[:,None];h=nz(hinge*w+nz(fb)*(1-w)*.6)
-        R[:,IX['uarm'+s]]=aim(BD['uarm'+s],Z,a,h);h2=h-f*(f*h).sum(1)[:,None];h2=np.where(np.linalg.norm(h2,axis=1)[:,None]<.2,nz(-a*w+h*(1-w)),nz(h2));R[:,IX['farm'+s]]=aim(BD['farm'+s],Z,f,h2)
+        a,f=nz(d['uarm'+s]),nz(d['farm'+s]);hinge=f-a*(a*f).sum(1)[:,None];w=np.clip(np.linalg.norm(hinge,axis=1)/.35,0,1)[:,None];fb=fr-a*(a*fr).sum(1)[:,None];h=nz(hinge*w+nz(fb)*(1-w)*.6);h=tw(h,a)
+        R[:,IX['uarm'+s]]=aim(BD['uarm'+s],Z,a,h);h2=nz(h*(a*f).sum(1)[:,None]-a*(h*f).sum(1)[:,None]);R[:,IX['farm'+s]]=aim(BD['farm'+s],Z,f,h2)
         ha=nz(d.get('hand'+s,f));R[:,IX['hand'+s]]=aim(BD['hand'+s],Z,ha,h2);R[:,IX['clav'+s]]=nl(ch,mul(ch,I1(n)),1)
-        t,k=nz(d['thigh'+s]),nz(d['shin'+s]);kn=t-k;kn=kn-t*(kn*t).sum(1)[:,None];w=np.clip(np.linalg.norm(kn,axis=1)/.4,0,1)[:,None];ff=nz(d['foot'+s]);q0=nz(.6*fp+.4*ff);q0=nz(q0-t*(q0*t).sum(1)[:,None]);h=nz(kn*w*1.2+q0*(1-w*.8))
-        R[:,IX['thigh'+s]]=aim(BD['thigh'+s],Z,t,h);hs=h-k*(k*h).sum(1)[:,None];R[:,IX['shin'+s]]=aim(BD['shin'+s],Z,k,nz(hs+1e-6))
-        kf=nz(-k);R[:,IX['foot'+s]]=aim(Z,Y,ff,nz(kf+.6*Y))
+        t,k=nz(d['thigh'+s]),nz(d['shin'+s]);kn=t-k;kn=kn-t*(kn*t).sum(1)[:,None];w=np.clip(np.linalg.norm(kn,axis=1)/.4,0,1)[:,None];ff=nz(d['foot'+s]);q0=nz(.6*fp+.4*ff);q0=nz(q0-t*(q0*t).sum(1)[:,None]);h=nz(kn*w*1.2+q0*(1-w*.8));h=tw(h,t)
+        R[:,IX['thigh'+s]]=aim(BD['thigh'+s],Z,t,h);hs=h*(t*k).sum(1)[:,None]-t*(h*k).sum(1)[:,None];R[:,IX['shin'+s]]=aim(BD['shin'+s],Z,k,nz(hs+1e-6))
+        kf=nz(-k);R[:,IX['foot'+s]]=aim(Z,Y,ff,tw(nz(kf+.6*Y),ff))
     return R
 def I1(n):return np.tile([0,0,0,1.],(n,1))
 def cmu(name,fps=60):
