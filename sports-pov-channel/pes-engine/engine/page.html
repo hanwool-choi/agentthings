@@ -1,0 +1,8 @@
+<!doctype html><meta charset=utf8><style>body{margin:0;background:#000}canvas{image-rendering:pixelated}</style><canvas id=c></canvas>
+<script type=importmap>{"imports":{"three":"/three/build/three.module.js"}}</script>
+<script type=module>
+import {Pes} from './pes.js';
+window.boot=async u=>{const m=await(await fetch(u+'.json')).json();const b=new Float32Array(await(await fetch(u+'.bin')).arrayBuffer());const c=document.getElementById('c');const p=new Pes(c,m);await p.init();window.p=p;window.S=b.length/m.n;window.B=b;window.M=m;return m;};
+window.fr=(i,q)=>{p.draw(B.subarray(i*S,(i+1)*S),i);return q?c.toDataURL('image/jpeg',q):c.toDataURL('image/png');};
+window.ok=1;
+</script>
