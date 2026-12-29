@@ -170,7 +170,8 @@ def shirt():
     arml=lambda p:np.where(p[:,1]>1.0,np.minimum(np.abs(p[:,0])-(.165-.10*np.clip((1.36-p[:,1])/.10,-.4,.5)),(dT(p)-dA(p))+.030),dT(p)-dA(p))
     side=lambda p:p[:,2]+.004
     for fn in(neck,hem,cuff):V,T,f=split(V,T,fn(V));c=f[T];T=T[~((c>=-1e-9).all(1)&(c.sum(1)>1e-9))]
-    fa=arml(V);V,T,fa=split(V,T,fa);V,T,fs=split(V,T,side(V));fa=arml(V)
+    SH_=.214   # where a short sleeve ends (texture row .45, as on the plain body)
+    fa=arml(V);V,T,fa=split(V,T,fa);V,T,fs=split(V,T,side(V));V,T,fc=split(V,T,np.where(dA(V)<dT(V),arm(V)[0]-SH_,-1.));fa=arml(V)
     # weights
     dt,da=dT(V),dA(V);t,v_,w_=arm(V);lw=np.clip((1.42-V[:,1])/.06,0,1);k=np.clip((dt-da)/(.075-.030*lw)+.5-.12*lw,0,1);k=k*k*(3-2*k);k=k*np.clip((t+.10)/.12,.0,1);q_=np.clip((np.hypot(V[:,0],V[:,2]+.026)-.112)/.07,0,1);k=np.where(V[:,1]>1.40,k*q_*q_*(3-2*q_),k)   # the collar area stays with the chest
     def wt(i):
@@ -204,15 +205,15 @@ def shirt():
         ids[i,ch]=m.v(p,uv,ww[i]);return ids[i,ch]
     t_t,v_t,w_t=arm(V)
     for tr in T:
-        c=V[tr].mean(0)
+        c=V[tr].mean(0);grp='long' if fc[tr].sum()>1e-9 and (fc[tr]>=-1e-9).all() else 'kit'
         if fa[tr].mean()>1e-6 or (np.abs(fa[tr])<1e-6).all() and False:
             an=np.arctan2(w_t[tr],v_t[tr])/(2*math.pi)%1;wrap=an.max()-an.min()>.5;ch=('sleeveL' if c[0]>0 else 'sleeveR')+('b' if wrap else 'c')
             if wrap:
                 q=[]
                 for i,a_ in zip(tr,an):q.append(m.v(V[i],at(ch[:-1],a_ if a_>.5 else 0.999,float(np.interp(t_t[i],ARM[:,0],ARM[:,3]))),ww[i]))
-                m.tri('kit',*q);continue
+                m.tri(grp,*q);continue
         else:ch='front' if c[2]>-.004 else 'back'
-        m.tri('kit',*[vid(i,ch) for i in tr])
+        m.tri(grp,*[vid(i,ch) for i in tr])
     # collar band round the cut, double-sided with a small lip
     n=36;A_=[];cen=np.array([0,0,-.026])
     for i in range(n+1):
@@ -247,16 +248,17 @@ def shirt():
         g.append(ln)
     for a,b in zip(g,g[1:]):
         for i in range(n):m.quad('leg',a[i],a[i+1],b[i+1],b[i])
-    # cuffs and the hem: a turned-in lip so that the edge has thickness
+    # cuffs: a turned-in lip so that the edge has thickness; one at the wrist, one for the short sleeve
     for sd,s in((1,'L'),(-1,'R')):
-        g=[];rx,rz,_=fA(.550)
-        for tt,k_ in((.530,1.05),(.553,1.07),(.556,.93),(.50,.60)):
-            ln=[]
-            for i in range(17):
-                a=2*math.pi*i/16;p=SH+AD*tt+sx*rx*k_*math.cos(a)+np.array([0,0,rz*k_*math.sin(a)+.012]);p=p*np.array([sd,1,1]);ln.append(m.v(p,at('sleeve'+s,i/16,.93+(tt-.538)*3),W(**{'farm'+s:.25,'hand'+s:.75})))
-            g.append(ln)
-        for a,b in zip(g,g[1:]):
-            for i in range(16):m.quad('kit',a[i],a[i+1],b[i+1],b[i])
+        for grp,t0,rows in(('long',.550,((.530,1.05),(.553,1.07),(.556,.93),(.50,.60))),('short',SH_,((SH_-.016,1.03),(SH_+.002,1.075),(SH_+.005,.99),(SH_-.03,.80)))):
+            g=[];rx,rz,_=fA(t0)
+            for r,(tt,k_) in enumerate(rows):
+                ln=[]
+                for i in range(17):
+                    a=2*math.pi*i/16;p=SH+AD*tt+sx*rx*k_*math.cos(a)+np.array([0,0,rz*k_*math.sin(a)+(.012 if grp=='long' else 0)]);p=p*np.array([sd,1,1]);ln.append(m.v(p,at('sleeve'+s,i/16,.93+(tt-.538)*3 if grp=='long' else (.425,.445,.445,.435)[r]),W(**({'farm'+s:.25,'hand'+s:.75} if grp=='long' else {'uarm'+s:1.}))))
+                g.append(ln)
+            for a,b in zip(g,g[1:]):
+                for i in range(16):m.quad(grp,a[i],a[i+1],b[i+1],b[i])
 if HD:shirt()
 S=lambda t:SH+AD*t
 for sd,s in((1,'L'),(-1,'R')):

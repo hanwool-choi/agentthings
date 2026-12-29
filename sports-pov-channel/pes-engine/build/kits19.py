@@ -1,8 +1,9 @@
-"""Kits, boards and crowd strips for Tottenham v Burnley, 7 Dec 2019, painted at 1024x512. Neutral badge, own chest texts, no sponsors or maker marks."""
-import math,numpy as np
+"""Kits, boards and crowd strips for Tottenham v Burnley, 7 Dec 2019, painted at 1024x512. Neutral badge, no maker marks. The main sponsor on the chest follows the original shirts
+(sponsor19.py); SPONSOR=own in the environment paints the channel's own words instead."""
+import math,os,numpy as np
 from PIL import Image,ImageDraw,ImageFilter,ImageFont
 from scipy.ndimage import zoom,gaussian_filter
-import tex
+import tex,sponsor19
 from tex import A,FB,FN,save,bez,stroke
 rng=np.random.default_rng(11);K=6;NK='/usr/share/fonts/truetype/liberation/LiberationSansNarrow-Bold.ttf'
 def fine(seed):
@@ -15,12 +16,13 @@ def fine(seed):
         S[0:h,x0:x0+w]+=T
     return S
 FF=[fine(s) for s in range(3)]
-def kit(name,shirt,sleeve,cuff,collar,shorts,sock,num=None,numc=(255,255,255),label=None,front=None,frontc=None,under=None,sockband=None,shnum=None,piping=None,seed=0,sidepanel=None,armband=None,badge=(250,200,60),skin=None,amp=1.):
+def kit(name,shirt,sleeve,cuff,collar,shorts,sock,num=None,numc=(255,255,255),label=None,front=None,frontc=None,under=None,sockband=None,shnum=None,piping=None,seed=0,sidepanel=None,armband=None,badge=(250,200,60),skin=None,amp=1.,short=False,badge2=None):
     k=K;im=Image.new('RGB',(512*k,256*k),shirt);d=ImageDraw.Draw(im);R=lambda x0,y0,x1,y1,c:d.rectangle([x0*k,y0*k,x1*k-1,y1*k-1],fill=c)
     R(352,0,512,176,sleeve)
     if under is None:R(352,164,512,176,cuff)
     else:R(352,80,512,88,cuff);R(352,88,512,176,under)
-    if armband:R(432,52,512,72,armband)
+    if short:R(352,73,512,80,cuff)   # the short sleeve ends at row 80
+    if armband:R(352,50,432,66,(30,60,150));R(352,54,432,62,armband)
     R(0,176,264,256,shorts);R(264,176,344,256,sock);R(344,176,424,216,collar)
     # collar band of a crew neck in the top of both charts, a little deeper at the front
     d.polygon([((88+x)*k,y*k) for x,y in((-30,0),(30,0),(20,11),(8,16.5),(0,18),(-8,16.5),(-20,11))],fill=collar);d.polygon([((264+x)*k,y*k) for x,y in((-28,0),(28,0),(16,6),(-16,6))],fill=collar)
@@ -38,17 +40,19 @@ def kit(name,shirt,sleeve,cuff,collar,shorts,sock,num=None,numc=(255,255,255),la
     def txt(t,cx,cy,h,c,f=FB,sx=1.,im_=None,sp=0,arc=0):
         im_=im_ or im;F_=ImageFont.truetype(f,int(h*k*1.36));b=F_.getbbox(t);L=Image.new('L',(b[2]-b[0]+8,b[3]-b[1]+8),0);ImageDraw.Draw(L).text((4-b[0],4-b[1]),t,font=F_,fill=255);L=L.resize((max(1,int(L.width*sx)),L.height),Image.LANCZOS);im_.paste(Image.new('RGB',L.size,c),(int(cx*k-L.width/2),int(cy*k-L.height/2)),L)
     if num is not None:
-        txt(str(num),264,88,46,numc,sx=.84)
-        if label:txt(label,264,46,9.5,numc,sx=.95 if len(label)<9 else .80)
+        txt(str(num),264,73,56,numc,sx=.80)   # league size: figures 24 cm high, right below the name
+        if label:txt(label,264,33,12.5,numc,sx=min(.92,88/(ImageFont.truetype(FB,170).getlength(label)/10)))
         sn=shnum or numc;w=50;sq=Image.new('RGB',(w*k,24*k),shorts);txt(str(num),w/2,12,15,sn,sx=.9,im_=sq);im.paste(sq.transpose(Image.FLIP_LEFT_RIGHT),(int((98-w/2)*k),int((228-12)*k)))
-    bx,by=(112,36) if badge else (0,-99);badge=badge or (0,0,0);d.polygon([((bx+x)*k,(by+y)*k) for x,y in((0,0),(11,0),(11,8),(5.5,14.5),(0,8))],fill=badge);d.polygon([((bx+x)*k,(by+y)*k) for x,y in((1.3,1.3),(9.7,1.3),(9.7,7.6),(5.5,12.6),(1.3,7.6))],fill=collar if sum(collar)<500 else (40,60,120))
-    if front:txt(front,88,72,17 if len(front)<5 else 10.5,frontc or numc,sx=1.12 if len(front)<5 else .95)
+    bx,by=(112,36) if badge else (0,-99);badge=badge or (0,0,0);d.polygon([((bx+x)*k,(by+y)*k) for x,y in((0,0),(11,0),(11,8),(5.5,14.5),(0,8))],fill=badge);d.polygon([((bx+x)*k,(by+y)*k) for x,y in((1.3,1.3),(9.7,1.3),(9.7,7.6),(5.5,12.6),(1.3,7.6))],fill=badge2 or (collar if sum(collar)<500 else (40,60,120)))
+    if front in('AIA','LOVEBET'):   # width and height in cm, height of the centre above the ground in m, measured on the broadcast picture
+        cw,ch,cy=(25.,10.7,1.250) if front=='AIA' else (24.,14.2,1.225);L=(sponsor19.aia() if front=='AIA' else sponsor19.lovebet()).resize((int(cw/60*176*k),int(ch/72*176*k)),Image.LANCZOS);im.paste(Image.new('RGB',L.size,frontc),(int(88*k-L.width/2),int((1-(cy-.80)/.72)*176*k-L.height/2)),L)
+    elif front:txt(front,88,72,17 if len(front)<5 else 10.5,frontc or numc,sx=1.12 if len(front)<5 else .95)
     im=im.resize((1024,512),Image.LANCZOS);a=np.asarray(im).astype('f');S=FF[seed%3][...,None]*amp;lum=a.mean(2,keepdims=True)/255
     if under is not None:   # hem of the short sleeve casts a small shadow on the undersleeve
         y=np.arange(512)[:,None,None];S=S.copy();S[:,704:]+=(-.22*np.exp(-np.clip(y-176,0,99)/5.)*(y>=176))[:, :,:]*np.ones((1,320,1))
     a=a*(1+S*(1.20-.50*lum))+np.clip(S,0,1)*34*(1-lum*.6);a+=rng.normal(0,1.1,a.shape[:2])[...,None];Image.fromarray(np.clip(a,0,255).astype('uint8')).save(A+f'kit_{name}.png')
-W_=(238,239,242);NV=(28,36,78);CL=(104,20,46);SKY=(150,206,228);SOX=[(14,17.5,NV)]
-SKN={7:(216,165,133),20:(150,100,72),27:(128,84,60),17:(84,56,42),6:(84,56,42),24:(80,54,42)}
+W_=(251,251,253);NV=(28,36,78);CL=(142,30,66);SKY=(176,226,240);SOX=[(14,17.5,NV)]
+SKN={7:(216,165,133),20:(150,100,72),27:(176,124,94),17:(84,56,42),6:(84,56,42),24:(80,54,42)}
 SPURS={7:'SON',20:'DELE',27:'LUCAS',17:'SISSOKO',10:'KANE',15:'DIER',4:'ALDERWEIRELD',5:'VERTONGHEN',6:'D. SANCHEZ',24:'AURIER'}
 BURN={2:'LOWTON',11:'McNEIL',5:'TARKOWSKI',12:'BRADY',13:'HENDRICK',23:'PIETERS',6:'MEE',4:'CORK',19:'RODRIGUEZ',9:'WOOD'}
 def crowd2(name,main,share,seed,frames=4,n=31):
@@ -82,10 +86,11 @@ def crowd2(name,main,share,seed,frames=4,n=31):
 def shorten(t):return t if len(t)<11 else t
 if __name__=='__main__':
     import sys
-    for n,l in SPURS.items():kit(f'tot_{n}',W_,W_,NV,NV,NV,(240,240,243),num=n,numc=NV,shnum=(240,240,244),label=shorten(l),front='8MB',frontc=(200,30,52),sockband=SOX,under=(236,237,241) if n==7 else None,badge=(236,238,244),seed=n,amp=1.35,skin=SKN.get(n,(206,150,118)))
-    for n,l in BURN.items():kit(f'bur_{n}',CL,SKY,CL,CL,(236,236,238),CL,num=n,numc=(246,246,248),shnum=CL,label=shorten(l),front='SAVE DATA',frontc=(246,246,248),sockband=[(0,5,SKY)],seed=n,badge=(240,214,120),armband=(240,214,60) if n==6 else None,skin=(222,166,140) if n!=0 else None)
-    kit('gkt',(40,186,190),(40,186,190),(24,120,128),(24,120,128),(36,170,176),(40,180,184),num=22,numc=(20,40,60),label='GAZZANIGA',front='8MB',frontc=(20,40,60),seed=1)
-    kit('gkb19',(62,66,74),(62,66,74),(40,42,48),(40,42,48),(44,46,52),(52,54,60),num=1,numc=(240,240,240),label='POPE',front='SAVE DATA',frontc=(240,240,240),seed=2)
+    OWN=os.environ.get('SPONSOR')=='own';F1,F2=('8MB','SAVE DATA') if OWN else ('AIA','LOVEBET');RED=(200,30,52) if OWN else (200,18,48)
+    for n,l in SPURS.items():kit(f'tot_{n}',W_,W_,NV,NV,NV,(240,240,243),num=n,numc=NV,shnum=(240,240,244),label=shorten(l),front=F1,frontc=RED,sockband=SOX,under=(236,237,241) if n==7 else None,badge=(236,238,244),seed=n,amp=1.0,skin=SKN.get(n,(206,150,118)))
+    for n,l in BURN.items():kit(f'bur_{n}',CL,SKY,CL,SKY,(236,236,238),CL,num=n,numc=(246,246,248),shnum=CL,label=shorten(l),front=F2,frontc=(246,246,248),sockband=[(0,5,SKY)],seed=n,badge=(240,214,120),badge2=CL,short=n not in(11,13),armband=(240,214,60) if n==6 else None,skin=(222,166,140) if n!=0 else None)
+    kit('gkt',(40,186,190),(40,186,190),(24,120,128),(24,120,128),(36,170,176),(40,180,184),num=22,numc=(20,40,60),label='GAZZANIGA',front=F1,frontc=(20,40,60),seed=1)
+    kit('gkb19',(62,66,74),(62,66,74),(40,42,48),(40,42,48),(44,46,52),(52,54,60),num=1,numc=(240,240,240),label='POPE',front=F2,frontc=(240,240,240),seed=2)
     kit('ref19',(26,26,30),(26,26,30),(80,84,92),(80,84,92),(24,24,28),(26,26,30),num=None,seed=1,badge=(60,64,72))
     # pitch-side LED boards: the red/white alternation of the night, own words
     def led(name,T,w=512,h=48):

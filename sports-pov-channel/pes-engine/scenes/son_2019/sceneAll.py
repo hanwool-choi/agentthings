@@ -35,4 +35,5 @@ def shot(sh,mode,FPS=50,k0=0,k1=None,fine=(),name=None,hud=None):
     if hud:hud(m,k,t,names)
     write(name or ('v' if mode=='V' else 's')+sh,m,upcam(cam,k),ball(t+(np.clip((t-302.5)*2,0,1)*.35 if sh=='C' else 0)),net(t),players(names,t),np.stack([t*0,(t>318)*1.],1));return k,t
 if __name__=='__main__':
-    import hudson;shot(sys.argv[1],sys.argv[2],int(os.environ.get('FPS',50)),fine=os.environ.get('FINE','').split(','),hud=None if os.environ.get('CLEAN') else getattr(hudson,sys.argv[1],None))
+    import hudson;shot(sys.argv[1],sys.argv[2],int(os.environ.get('FPS',50)),fine=os.environ.get('FINE',dict(A='SON,B5,B2',C='SON,B5,B2',D='SON,S27,B2,B5,B12,B13,B23,B6,B11').get(sys.argv[1],'SON')).split(',')   # who gets the close-up body
+        ,hud=None if os.environ.get('CLEAN') else getattr(hudson,sys.argv[1],None))

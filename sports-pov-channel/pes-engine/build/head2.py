@@ -203,10 +203,10 @@ def build(key,spec,N=512):
     if spec.get('hs'):
         h=spec['hs'];bt=keep['bt'];nt,nr_=48,13;ths=np.linspace(-180,180,nt+1);hp=[];huv=[];ht=[];tk=[]
         def surf(t,ph,ears=1):
-            a,b=math.radians(t),math.radians(ph);d=Vector((math.sin(a)*math.cos(b),math.sin(b),math.cos(a)*math.cos(b)));q=bt.ray_cast(Vector(C0)+d*.25,-d,.25);p=np.array(q[0]) if q[0] else C0+np.array(d)*.09
+            a,b=math.radians(t),math.radians(ph);d=Vector((math.sin(a)*math.cos(b),math.sin(b),math.cos(a)*math.cos(b)));q=bt.ray_cast(Vector(C0)+d*.25,-d,.25);p=np.array(q[0]) if q[0] else C0+np.array(d)*.09;hole=(p-C0)@np.array(d)<.045   # the ray went in through the ear opening
             if ears and 66<abs(t)<122:   # the hair follows the skull, not the ears
-                f_=(abs(t)-66)/56;sg=1 if t>0 else -1;xa=abs(surf(66*sg,ph,0)[0][0]-C0[0]);xb=abs(surf(122*sg,ph,0)[0][0]-C0[0]);xl=xa*(1-f_)+xb*f_+.004*math.sin(math.pi*f_)
-                if abs(p[0]-C0[0])>xl:p=C0+np.array(d)*xl/max(abs(d[0]),.3)
+                f_=(abs(t)-66)/56;sg=1 if t>0 else -1;xa=abs(surf(66*sg,ph,0)[0][0]-C0[0]);xb=abs(surf(122*sg,ph,0)[0][0]-C0[0]);xl=xa*(1-f_)+xb*f_+.004*math.sin(math.pi*f_)+.03*(0 if hole else float(np.clip((ph+6)/14,0,1)))   # above the ears the real skull is used
+                if hole or abs(p[0]-C0[0])>xl:p=C0+np.array(d)*xl/max(abs(d[0]),.3)
             return p,np.array(d)
         def phi_of(t,r):
             lo,hi=-60.,89.
@@ -264,6 +264,18 @@ def build(key,spec,N=512):
         b=len(HP);allp=np.concatenate([HP]+([np.array(cp)] if cp else []));allt=ht+[(x+b,y+b,z+b) for x,y,z in ct]
         hs={spec.get('hname','own'):dict(p=np.round(allp+keep['off'],4).ravel().tolist(),uv=np.round(np.array(huv+cu),4).ravel().tolist(),t=[int(i) for t in allt for i in t],jag=1)}
     r=dict(n=out['n'].ravel().tolist(),o=out['o'].ravel().tolist(),uv=np.round(UV,5).ravel().tolist(),t=T_.ravel().tolist(),hair=hs,nf=np.where(np.isin(kind,['t','w','l','r']))[0].tolist(),hairc=spec['hair'],hairtex=1,tone=list(spec['tone']));json.dump(r,open(f'{A}head_{key}.json','w'));print(key,'verts',len(I),'tris',len(T_),{k:round(float(q),3) for k,q in out['meas'].items()},'hair',{k:len(q['t'])//3 for k,q in hs.items()});return r
+def tuck(key):
+    """skull vertices that reach through the hair volume go just under it (they are never seen)"""
+    f=f'{A}head_{key}.json';h=json.load(open(f));n=0
+    if 'own' not in h['hair']:return
+    H=np.array(h['hair']['own']['p']).reshape(-1,3);T=np.array(h['hair']['own']['t']).reshape(-1,3);nh=49*14;T=T[(T<nh).all(1)];c=H[:nh].mean(0);a,e1,e2=H[T[:,0]],H[T[:,1]]-H[T[:,0]],H[T[:,2]]-H[T[:,0]]
+    for ex in 'no':
+        P=np.array(h[ex]).reshape(-1,3)
+        for i in np.where((abs(P[:,0])>.045)&((P[:,1]>c[1]-.066)|((P[:,1]>c[1]-.095)&(P[:,2]<c[2]-.024))))[0]:
+            d=P[i]-c;L=np.linalg.norm(d);d=d/L;p=np.cross(d,e2);det=(e1*p).sum(1);t=c-a;u=(t*p).sum(1)/det;q=np.cross(t,e1);v=(q*d).sum(1)/det;s=(e2*q).sum(1)/det;ok=(u>=0)&(v>=0)&(u+v<=1)&(s>0)
+            if ok.any() and s[ok].max()-.0065<L<s[ok].max()+.013:P[i]=c+d*(s[ok].max()-.0065);n+=1
+        h[ex]=np.round(P,4).ravel().tolist()
+    json.dump(h,open(f,'w'));print(key,'tucked',n)
 from head2_specs import SP,SMILE
 if __name__=='__main__':
-    for k in sys.argv[1:]:build(k,SP[k])
+    for k in sys.argv[1:]:build(k,SP[k]);tuck(k)

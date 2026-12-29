@@ -13,7 +13,7 @@ def chase(t):  # behind the runner, goal ahead
 def high(t):   # high behind the goal
     p=at(t);b=ball(t)[:,:3];u=sm(t[0],t[-1],t)[:,None];c=np.array([-4.5,8.5,14.])+u*np.array([1.5,-1.2,-2.]);return np.broadcast_to(c,p.shape),G(p*[1,0,1]*.7+b*[1,0,1]*.3,18,axis=0,mode='nearest')+[0,.8,0],None,'SON,B5,B6,BGK,B2'
 def netc(t):   # low behind the net: the ball comes at the lens
-    p=at(t);b=ball(t)[:,:3];u=sm(300,316,t)[:,None];return np.broadcast_to(np.array([-3.0,.95,4.7]),p.shape),(p*[1,0,1]+[0,.95,0])*(1-.45*u)+u*.45*np.array([-1.2,1.1,-.5]),None,'SON,BGK,B5,B6,S27'
+    p=at(t);b=ball(t)[:,:3];u=sm(300,316,t)[:,None];return np.broadcast_to(np.array([-3.0,.95,4.7]),p.shape),(p*[1,0,1]+[0,.95,0])*(1-.45*u)+u*.45*np.array([-1.2,1.1,-.5]),None,'SON,BGK,B5,B6,B11,S27'
 R=dict(hook=(hook,214,256,1.),low=(low,106,152,.70),chase=(chase,206,300,1.05),high=(high,262,324,1.),net=(netc,291,327,.42))
 def make(nm,mode='V'):
     fn,a,b,r=R[nm];t=np.arange(a,b+.001,25/FPS*r);pos,look,fov,fine=fn(t);pos=np.array(pos);look=np.array(look)

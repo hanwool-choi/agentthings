@@ -12,7 +12,7 @@ open(R+'plan.html','w').write(f'''<!DOCTYPE html><html lang="ko"><head><meta cha
 <meta name="claude:search" content="축구 명장면을 플스2 시절 게임 그래픽으로 재구현하는 채널의 기획서. 컨셉, 한 편의 구성, 원본 일치 판정 기준, 얼굴 제작 방식, 라인업, 운영 규칙.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
-{css}</head><body><header><div><div><h1>그 골을, 그 시절 게임 화면으로</h1><p>모두가 기억하는 축구 명장면을 플스2 시절 게임 그래픽으로 다시 만듭니다. 카메라, 움직임, 타이밍은 원본에 맞춥니다.</p><small>그림은 1편 스타일 시범판의 한 장면입니다. 아직 원본 영상과 프레임 단위로 맞추지 않았습니다.</small></div><img src="data:image/jpeg;base64,{im}" alt="골대 뒤에서 본 게임풍 골 장면. 공이 그물 왼쪽 위에 꽂힌다" width="720" height="540"></div></header>
+{css}</head><body><header><div><div><h1>그 골을, 그 시절 게임 화면으로</h1><p>모두가 기억하는 축구 명장면을 플스2 시절 게임 그래픽으로 다시 만듭니다. 카메라, 움직임, 타이밍은 원본에 맞춥니다.</p><small>그림은 1편 손흥민 골의 리플레이 장면입니다. 원본 중계 화면에서 잰 움직임으로 그렸습니다.</small></div><img src="data:image/jpeg;base64,{im}" alt="골망 안에서 본 게임풍 골 장면. 골키퍼가 쓰러져 있고 흰 유니폼의 7번 선수가 슛을 마쳤다" width="720" height="493"></div></header>
 <nav aria-label="목차">{nav}</nav><main>
 {h}</main>
 <script>for(const c of document.querySelectorAll('.stack td'))c.dataset.l=c.closest('table').rows[0].cells[c.cellIndex].textContent;</script></body></html>''')
