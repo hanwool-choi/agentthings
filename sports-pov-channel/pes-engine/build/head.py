@@ -1,6 +1,6 @@
 """Low-poly heads with small painted face textures, PS2 style. Source: MakeHuman base mesh, targets and skins (CC0).
-A radial grid is ray-cast onto the high-resolution head; colour + soft baked light go into a 128x128 face texture. Generic faces, nobody's likeness.
-Output: assets/heads.json, assets/face_<n>.png"""
+A radial grid is ray-cast onto the high-resolution head; colour + soft baked light go into a 128x128 face texture. Heads 0-7 are generic; 8-10 follow the proportions of key players (see CREDITS.md) and can be swapped for generic ones.
+Output: assets/head_<n>.json, assets/face_<n>_{n,o}.png (neutral, smiling)"""
 import gzip,json,math,os,sys,numpy as np,bpy
 from PIL import Image,ImageFilter
 from mathutils.bvhtree import BVHTree
@@ -26,7 +26,7 @@ EAR=set();ed=D+'targets/ears/'
 for f in os.listdir(ed):
     if 'scale' in f and f.endswith('.gz'):EAR|=set(tgt('ears/'+f[:-10])[0].tolist())
 X='expression/units/caucasian/'
-MOUTH={'n':[], 'o':[(X+'mouth-open',.15),(X+'mouth-corner-puller',.72),(X+'mouth-upward-retraction',.50),(X+'eyebrows-left-up',.25),(X+'eyebrows-right-up',.25)]}
+MOUTH={'n':[], 'o':[(X+'mouth-corner-puller',.55),(X+'mouth-upward-retraction',.20),(X+'eyebrows-left-up',.25),(X+'eyebrows-right-up',.25)]}
 SK={'cau':'young_caucasian_male/young_lightskinned_male_diffuse.png','cau2':'young_caucasian_male2/','asi':'young_asian_male/young_lightskinned_male_diffuse3.png','afr':'young_african_male/young_darkskinned_male_diffuse.png','mid':'middleage_caucasian_male/'}
 def skinimg(k):
     p=MH+'skins/'+SK[k]
@@ -69,7 +69,7 @@ def build(n,spec):
             for q_ in f:VN[q_]+=g_
         VN/=np.linalg.norm(VN,axis=1)[:,None]+1e-12
         bt=BVHTree.FromPolygons(v.tolist(),[F[k] for k in head]);bte=BVHTree.FromPolygons(v.tolist(),F)
-        eyes=[];
+        ut=v[sorted({i for f in BF['helper-upper-teeth'] for i in f})];MC=np.array([0,ut[:,1].min()+.0045,0]);eyes=[];
         for s in 'lr':
             fs=BF[f'helper-{s}-eye'];vi=sorted({i for f in fs for i in f});e=v[vi];c0=(e.max(0)+e.min(0))/2;eyes.append((c0,(e.max(0)-e.min(0)).max()/2))
         ef=[f for s in 'lr' for f in BF[f'helper-{s}-eye']];be=BVHTree.FromPolygons(v.tolist(),ef)
@@ -88,7 +88,7 @@ def build(n,spec):
         # dense radius map; the sides and the back are smoothed (no ear bumps), the neck narrows into the collar
         gt=np.arange(-180,181,6.);gr=np.linspace(-.70,.995,58);RG=np.array([[radius(t_,r_) for t_ in gt] for r_ in gr])
         from scipy.ndimage import gaussian_filter as GF_;SM=GF_(RG,(2.6,2.4),mode=('nearest','wrap'));ws=np.clip((abs(gt)-46)/26,0,1)[None]*np.clip((.86-gr)/.12,0,1)[:,None];RG=RG*(1-ws)+SM*ws
-        nk=np.interp(gr,[-.70,-.42,-.20,-.09],[.050,.0505,.0545,.30])[:,None];RG=np.minimum(RG,nk)
+        nk=np.interp(gr,[-.70,-.42,-.20,-.09],[.050,.0505,.0545,.30])[:,None];RG=np.minimum(RG,nk*spec.get('neck',1.))
         if ex=='n':RG0=RG
         else:mz=np.clip((34-abs(gt))/8,0,1)[None]*np.clip((.36-gr)/.05,0,1)[:,None]*np.clip((gr+.03)/.03,0,1)[:,None];RG=np.where(mz>0,np.maximum(RG,RG0-.0035*mz),RG)
         from scipy.interpolate import RegularGridInterpolator as RI;RF=RI((gr,gt),RG,bounds_error=False,fill_value=None);
@@ -99,12 +99,13 @@ def build(n,spec):
         uth=lambda th:.5+math.copysign(float(np.interp(abs(th),[0,45,90,180],[0,.24,.385,.5])),th)
         urw=lambda r:1-float(np.interp(r,[-.66,-.08,.0,.80,1.02],[.0,.13,.17,.85,1.]))
         nc=len(TH)
-        for r in RW:
-            for th in TH:P.append(pt(th,r));uv.append((uth(th),urw(r)))
+        RW2=RW[:4]+[RW[3]]+RW[4:]
+        for q_,r in enumerate(RW2):   # neck rows use the right half of the texture twice (the left corner holds the ear)
+            for th in TH:P.append(pt(th,r));u_=uth(th);uv.append((max(u_,1-u_) if q_<4 else u_,urw(r)))
         P.append(np.array([0,ytop+.001,np.interp(1.,ar,az)]));uv.append((.5,.0))
-        for i in range(len(RW)-1):
+        for i in range(len(RW2)-1):
             for j in range(nc-1):a=i*nc+j;tri+=[(a,a+1,a+nc+1),(a,a+nc+1,a+nc)]
-        q=(len(RW)-1)*nc
+        q=(len(RW2)-1)*nc
         for j in range(nc-1):tri.append((q+j,q+j+1,len(P)-1))
         # ears: outline ring + inner point
         ei=[i for i in EAR if v[i][0]>0 and abs(v[i][1]-Y(.42))<.05 and abs(v[i][0])>.05];E_=v[ei];ec=(E_.max(0)+E_.min(0))/2;eh=(E_.max(0)-E_.min(0))/2*np.array([1,.74,.62])
@@ -135,7 +136,7 @@ def build(n,spec):
                 a=math.radians(th);o=Vector((0,Y(min(r,.995)),float(np.interp(r,ar,az))));d=Vector((math.sin(a),0,math.cos(a)));he=be.ray_cast(o+d*.25,-d,.25)
                 if he[0] and abs(th)<48 and (np.array(he[0])-np.array(o)).dot(np.array(d))>(p-np.array(o)).dot(np.array(d))-.0008:
                     e=np.array(he[0]);c0,rd=min(eyes,key=lambda q:np.linalg.norm(q[0]-e));lk=e-c0;rr=math.hypot(lk[0],lk[1]+.0005)/rd
-                    col=np.array([.86,.84,.82]) if rr>.50 else np.array(spec.get('iris',(.23,.14,.09))) if rr>.22 else np.array([.03,.03,.03])
+                    col=np.array([.76,.73,.70]) if rr>.50 else np.array(spec.get('iris',(.23,.14,.09))) if rr>.22 else np.array([.03,.03,.03])
                     if .44<rr<.52:col=np.array([.12,.09,.08])
                     if math.hypot(lk[0]/rd-.16,lk[1]/rd-.18)<.13:col=np.array([1.,1,1])
                     col=col*(1-.45*max(0,lk[1]/rd*1.6));sh=.92
@@ -144,11 +145,13 @@ def build(n,spec):
                         pp=v[F[fi]];uu=np.array(U[fi]);w=1/(np.linalg.norm(pp-p,axis=1)+4e-4)**1.5;w/=w.sum();t=(uu*w[:,None]).sum(0);n_=(VN[F[fi]]*w[:,None]).sum(0);nn=n_ if n_@nn>0 else -n_;col=sk[min(2047,int((1-t[1])*2047)),min(2047,int(t[0]*2047))].copy()
                     else:col=sk[620,1024].copy()
                     col=col**1.05*tint
-                    if ex=='o' and abs(th)<30 and -.04<r<.30:
-                        oo=np.array([0,Y(min(r,.995)),np.interp(r,ar,az)]);dn=float(RF0((min(.995,r),th)))-float(np.linalg.norm(p-oo))
-                        if dn>.0045:col=np.array([.90,.87,.82]) if MT.setdefault(xi,yi)+5>yi else np.array([.22,.06,.06]);inside=1
-                        else:inside=0
-                    else:inside=0
+                    inside=0
+                    if ex=='o' and abs(th)<40:
+                        mx,my,hw=p[0],p[1]-MC[1],spec.get('mouthw',.0255);q_=1-(mx/hw)**2;top=.0030*(mx/hw)**2+.0012;bot=top-.0135*max(0,q_)**.75
+                        if q_>0 and bot<my<top:inside=1;f2=(top-my)/(top-bot+1e-6);col=np.array([.20,.07,.07]) if f2>.70 or f2<.07 or abs(mx)>hw*.93 else np.array([.93,.90,.85])*(1-.30*(abs(mx)/hw)**3)*(.80 if (abs(mx)%.0062)<.0007 else 1)
+                        elif q_>-.25:
+                            e_=min(abs(my-top),abs(my-bot))
+                            if e_<.0052:lw=(1-e_/.0052)*.75;col=col*(1-lw)+np.array(spec.get('lipc',(.74,.42,.38)))*lw
                     nv=nn/np.linalg.norm(nn);
                     if (yi%2==0 and xi%2==0) or (xi==0):
                         t0=Vector(np.cross(nv,[0.,1,.01]));t0.normalize();t1=Vector(nv).cross(t0);hit=0
@@ -157,7 +160,7 @@ def build(n,spec):
                             if bte.ray_cast(Vector(p)+Vector(nv)*.0015,g,.05)[0]:hit+=1
                         ao=1-hit/len(dirs)
                         AO=ao
-                    sh=(.68+.30*max(0,float(nv@light)))*(.58+.42*AO**.8) if not inside else .92
+                    sh=(.74+.25*max(0,float(nv@light)))*(.66+.34*AO**.8) if not inside else .92
                     f_=r
                     # painted brow, lashes line, lips, stubble, scalp
                     ex_=min(eyes,key=lambda q:abs(q[0][0]-p[0]))[0];dx=(p[0]-ex_[0])*(1 if ex_[0]>0 else -1)   # + = outwards
@@ -174,7 +177,7 @@ def build(n,spec):
             for x in range(0,int(N*.075)):dd=math.hypot((x/N-.035)/.03,(y/N-.93)/.055);px[y,x]=cheek*(np.interp(dd,[0,.35,.6,.8,1.,1.2],[.42,.55,.80,1.05,.92,.7]))*np.array([1.03,.95,.93])
         im=Image.fromarray(np.clip(px,0,255).astype('uint8')).quantize(256,method=Image.MEDIANCUT,dither=Image.NONE).convert('RGB');im.save(f'{A}face_{n}_{ex}.png')
         O=np.array([0,Y(-.02)+.0,np.interp(.2,ar,az)-.0]);nb=np.array([0,1.487,-.022]);h_=1.795-(ytop-Y(-.66))   # place so that the crown is at 1.80
-        off=np.array([0,1.800-ytop,-.018-np.interp(-.45,ar,az)]);out[ex]=np.round(P+off,4)
+        off=np.array([0,1.790-spec.get('drop',0)-ytop,-.018-np.interp(-.45,ar,az)]);out[ex]=np.round(P+off,4)
         if ex=='n':
             # hair shells
             shells={}
@@ -224,9 +227,11 @@ E2=lambda n,w:{f'eyes/{s}-eye-{n}':w for s in 'lr'}
 C2=lambda n,w:{f'cheek/{s}-cheek-{n}':w for s in 'lr'}
 # key players: proportions measured by eye from openly licensed photographs (credits in CREDITS.md); the face itself is modelled and painted here, no photo pixels are used
 SP+=[dict(name='park',race={'asian':1.},skin='asi',hair=(24,20,20),tint=(1.05,.985,.90),bh=.0015,bk=.55,bw=.0044,iris=(.14,.09,.06),lid=.8,
-  t={'head/head-rectangular':.40,'head/head-scale-vert-incr':.10,'head/head-scale-horiz-incr':.25,**E2('height1-decr',.45),**E2('height2-decr',.50),**E2('height3-decr',.45),**E2('epicanthus-in',.6),**E2('trans-out',.25),**E2('eyefold-down',.15),**E2('corner2-up',.6),**C2('bones-incr',.75),**C2('volume-decr',.45),
-     'nose/nose-width3-incr':.30,'nose/nose-width2-incr':.20,'nose/nose-scale-vert-incr':.10,'mouth/mouth-upperlip-height-incr':.10,'mouth/mouth-lowerlip-height-incr':.15,'mouth/mouth-trans-forward':.10,'chin/chin-width-incr':.20,'chin/chin-height-decr':.15}),
+  t={'head/head-rectangular':.40,'head/head-scale-vert-incr':.10,'head/head-scale-horiz-incr':.75,'mouth/mouth-scale-horiz-incr':.35,**E2('height1-decr',.45),**E2('height2-decr',.50),**E2('height3-decr',.45),**E2('epicanthus-in',.6),**E2('trans-out',.25),**E2('eyefold-down',.15),**E2('corner2-up',.6),**C2('bones-incr',.80),**C2('volume-decr',.10),
+     'nose/nose-width3-incr':.30,'nose/nose-width2-incr':.20,'nose/nose-scale-vert-incr':.10,'mouth/mouth-upperlip-height-incr':.10,'mouth/mouth-lowerlip-height-incr':.15,'mouth/mouth-trans-forward':.10,'chin/chin-width-incr':.35,'chin/chin-height-decr':.55,'chin/chin-prominent-decr':.2}),
  dict(name='saha',race={'african':1.},skin='afr',hair=(20,17,16),tint=(1.12,1.06,1.0),iris=(.12,.08,.05),bw=.0046,bk=.75,stub=.25,
-  t={'head/head-oval':.6,'head/head-scale-vert-incr':.2,**C2('volume-decr',.35),**C2('bones-incr',.3),'nose/nose-width3-decr':.25,'nose/nose-scale-vert-incr':.2,'chin/chin-height-incr':.2,'chin/chin-width-decr':.2})]
+  t={'head/head-oval':.6,'head/head-scale-vert-incr':.2,**C2('volume-decr',.35),**C2('bones-incr',.3),'nose/nose-width3-decr':.25,'nose/nose-scale-vert-incr':.2,'chin/chin-height-incr':.2,'chin/chin-width-decr':.2}),
+ dict(name='rooney',race={'caucasian':1.},skin='cau2',hair=(56,38,28),tint=(1.10,.98,.94),iris=(.30,.40,.50),bw=.0042,bk=.55,bh=-.0012,stub=.22,neck=1.04,drop=.010,
+  t={'head/head-square':.45,'head/head-round':.45,'head/head-scale-vert-decr':.05,**C2('volume-incr',.45),**E2('height2-decr',.35),**E2('trans-in',.15),'forehead/forehead-scale-vert-incr':.2,'nose/nose-width3-incr':.25,'nose/nose-volume-incr':.15,'mouth/mouth-scale-horiz-decr':.15,'chin/chin-width-incr':.55,'chin/chin-height-decr':.10,'chin/chin-prominent-incr':.25})]
 if __name__=='__main__':
     n=int(sys.argv[1]);json.dump(build(n,SP[n]),open(f'{A}head_{n}.json','w'))

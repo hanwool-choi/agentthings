@@ -1,0 +1,3 @@
+#!/bin/bash
+# post.sh <full.mkv> <sound.wav> <out.mp4>  PS2-era output: 5 bits per colour (ordered dither), half-line vertical softening, then 1080x1920
+ffmpeg -y -v error -i "$1" -i "$2" -filter_complex "[0:v]scale=sws_dither=bayer,format=rgb555le,scale=sws_dither=none,format=gbrp,convolution='0 1 0 0 2 0 0 1 0:0 1 0 0 2 0 0 1 0:0 1 0 0 2 0 0 1 0:0 0 0 0 1 0 0 0 0:1/4:1/4:1/4:1',scale=1080:1920:flags=bicubic:out_color_matrix=bt709,format=yuv420p[v]" -map "[v]" -map 1:a -c:v libx264 -crf 17 -preset medium -profile:v high -colorspace bt709 -color_primaries bt709 -color_trc bt709 -c:a aac -b:a 192k -shortest -movflags +faststart "$3"

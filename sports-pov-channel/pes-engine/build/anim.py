@@ -46,8 +46,8 @@ LOW=[0,13,14,15,16,17,18];UP=[2,3,4,5,6,7,8,9,10,11,12]
 class Player:
     """path [(t,x,y)], yaw [(t,deg)] facing (0 = towards -y goal, + = towards +x) or None, look = head target function/points, acts list of dicts:
        clip, at (scene time of the clip's key moment), key (clip time of it), rate, pre/post (clip seconds used), fin/fout (blend seconds), mir, root (use the clip's own travel), yaw (heading override), part 'all'|'up', w"""
-    def __init__(s,path,yaw=None,acts=(),fps=FPS,t0=0,t1=None,ph0=0.,style=None,feetlock=True,poses=(),look=None,name=''):
-        s.t0,s.fps=t0,fps;s.t1=t1 if t1 is not None else path[-1][0];n=int(round((s.t1-t0)*fps))+1;T=s.T=t0+np.arange(n)/fps;s.n=n;L=lib()
+    def __init__(s,path,yaw=None,acts=(),fps=FPS,t0=0,t1=None,ph0=0.,style=None,feetlock=True,poses=(),look=None,name='',h=1.80):
+        s.t0,s.fps=t0,fps;s.sc=h/1.80;s.t1=t1 if t1 is not None else path[-1][0];n=int(round((s.t1-t0)*fps))+1;T=s.T=t0+np.arange(n)/fps;s.n=n;L=lib()
         P=np.array(path,float);
         if len(P)==1:P=np.vstack([P,P+[1,0,0]])
         X=PC(P[:,0],P[:,1:],axis=0)(np.clip(T,P[0,0],P[-1,0]));X=G1(X,fps*.05,axis=0,mode='nearest');pos=np.stack([X[:,0],0*T,-X[:,1]],1);vel=np.gradient(pos,1/fps,axis=0) if n>1 else 0*pos;vel=G1(vel,fps*.06,axis=0,mode='nearest');sp=np.linalg.norm(vel,axis=1)
@@ -62,7 +62,7 @@ class Player:
         dl=np.where(back>.5,(d+np.pi+np.pi)%(2*np.pi)-np.pi,d);dl=np.clip(dl,-1.35,1.35)*mv;dl=G1(dl,fps*.07,mode='nearest');hl=f+dl*.82;hu=f+dl*.14
         # gait mix
         names=['walk','jog','run','sprint'];ss=[L[k]['sp'] for k in names];st=[L[k]['stride'] for k in names];stride=np.interp(sp,[0,.6]+ss,[.7,1.0]+st);bk=G1(back,fps*.06,mode='nearest');stride=stride*(1-bk)+np.interp(sp,[0,1.5,4],[.6,1.05,1.9])*bk
-        ph=ph0+np.r_[0,np.cumsum(sp[1:]/fps/stride[1:])];s.ph=ph;N=len(L['walk']['R']);x=(ph%1)*N;i=x.astype(int)%N;u=x-np.floor(x);j=(i+1)%N
+        ph=ph0+np.r_[0,np.cumsum(sp[1:]/fps/stride[1:]/s.sc)];s.ph=ph;N=len(L['walk']['R']);x=(ph%1)*N;i=x.astype(int)%N;u=x-np.floor(x);j=(i+1)%N
         g=lambda k:nl(L[k]['R'][i],L[k]['R'][j],u);gy=lambda k:L[k]['y'][i]*(1-u)+L[k]['y'][j]*u
         Q=g('walk');Y=gy('walk')
         for a,b in zip(names,names[1:]):
@@ -70,7 +70,7 @@ class Player:
         xb=((-ph)%1)*N;
         if bk.max()>0:Q=nl(Q,g('back'),bk);Y=Y*(1-bk)+gy('back')*bk
         idle=stand(T,style or 'ready',ph0);wi=sm(.25,1.1,sp);Q=nl(idle[0],Q,wi);Y=idle[1]*(1-wi)+Y*wi
-        W=np.zeros((n,19));W[:]=hu[:,None];W[:,LOW]=hl[:,None];W[:,1]=(hl+hu)/2;R=mul(yq(W),Q);root=pos.copy();root[:,1]=Y;s.f=f;lock=np.ones(n)
+        W=np.zeros((n,19));W[:]=hu[:,None];W[:,LOW]=hl[:,None];W[:,1]=(hl+hu)/2;R=mul(yq(W),Q);root=pos.copy();root[:,1]=Y*s.sc;s.f=f;lock=np.ones(n)
         for a in acts:
             c=clip(a['clip']);r=a.get('rate',1.);tc=a.get('key',0)+(T-a['at'])*r;t_a,t_b=a['at']-a.get('pre',.4)/r,a['at']+a.get('post',.4)/r;w=sm(t_a-a.get('fin',.10)/2,t_a+a.get('fin',.10)/2,T)*(1-sm(t_b-a.get('fout',.2)/2,t_b+a.get('fout',.2)/2,T))*a.get('w',1.)
             if w.max()<=0:continue
@@ -79,7 +79,7 @@ class Player:
             ya=math.radians(a['yaw']) if 'yaw' in a else float(np.interp(a['at'],T,f));hh=ya-h0+(math.radians(a.get('dyaw',0)));C=mul(yq(np.full((n,1),hh)),C)
             if a.get('part')=='up':wb=np.zeros((n,19));wb[:,UP]=w[:,None];wb[:,1]=w*.5;R=nl(R,C,wb)
             else:
-                R=nl(R,C,w);yy=CR[:,1]+a.get('dy',0);root[:,1]=root[:,1]*(1-w)+yy*w
+                R=nl(R,C,w);yy=CR[:,1]*s.sc+a.get('dy',0);root[:,1]=root[:,1]*(1-w)+yy*w
                 if a.get('root'):
                     kk=samp(c['root'],np.array([a.get('key',0)]))[0]*([-1,1,1] if a.get('mir') else [1,1,1]);dv=(CR-kk)*a.get('rscale',1.);dv=rot(yq(np.full(n,hh)),dv);an=np.array([np.interp(a['at'],T,pos[:,0]),0,np.interp(a['at'],T,pos[:,2])]);tr=an+dv;root[:,0]=root[:,0]*(1-w)+tr[:,0]*w;root[:,2]=root[:,2]*(1-w)+tr[:,2]*w
                 if a.get('free'):lock*=1-w
@@ -96,11 +96,11 @@ class Player:
         s.expr=np.zeros(n)
     def fk(s,R=None,root=None):
         R=s.R if R is None else R;root=s.root if root is None else root;P=np.zeros((len(R),19,3));P[:,0]=root
-        for k in range(1,19):P[:,k]=P[:,PA[k]]+rot(R[:,PA[k]],np.array(J[k])-J[PA[k]])
+        for k in range(1,19):P[:,k]=P[:,PA[k]]+rot(R[:,PA[k]],(np.array(J[k])-J[PA[k]])*s.sc)
         return P
     def ground(s):
-        P=s.fk();toe=np.array([0,-.075,.15]);m=np.full(s.n,9.)
-        for f in(15,18):m=np.minimum(m,np.minimum(P[:,f,1]-.078,(P[:,f]+rot(s.R[:,f],toe))[:,1]-.004))
+        P=s.fk();toe=np.array([0,-.075,.15])*s.sc;m=np.full(s.n,9.)
+        for f in(15,18):m=np.minimum(m,np.minimum(P[:,f,1]-.078*s.sc,(P[:,f]+rot(s.R[:,f],toe))[:,1]-.004))
         up=np.maximum(0,-m);up=np.maximum(up,G1(up,s.fps*.03,mode='nearest'));s.root[:,1]+=np.minimum(up,.30)
     def footlock(s,thr=.125,vmax=2.6):
         P=s.fk()
@@ -117,7 +117,7 @@ class Player:
             d=G1(d,s.fps*.022,axis=0,mode='nearest');s.ik(f,a+d)
     def ik(s,f,target,w=None):
         """two-bone leg IK, keeps the knee plane"""
-        P=s.fk();h,k,a=P[:,f-2],P[:,f-1],P[:,f];l1=np.linalg.norm(np.array(J[f-1])-J[f-2]);l2=np.linalg.norm(np.array(J[f])-J[f-1]);t=target if w is None else a+(target-a)*w[:,None]
+        P=s.fk();h,k,a=P[:,f-2],P[:,f-1],P[:,f];l1=np.linalg.norm(np.array(J[f-1])-J[f-2])*s.sc;l2=np.linalg.norm(np.array(J[f])-J[f-1])*s.sc;t=target if w is None else a+(target-a)*w[:,None]
         D=t-h;dn=np.linalg.norm(D,axis=1);dm=np.clip(dn,.25,(l1+l2)*.999);u=nz(D);kn=k-h;pv=kn-u*(kn*u).sum(1)[:,None];ff=rot(s.R[:,f-2],np.array([0,0,1.]));pv=nz(pv*8+ff-u*(ff*u).sum(1)[:,None]);c=np.clip((l1*l1+dm*dm-l2*l2)/(2*l1*dm),-1,1);nk=h+u*(l1*c)[:,None]+pv*(l1*np.sqrt(1-c*c))[:,None];na=h+u*dm[:,None]
         q=arc(nz(k-h),nz(nk-h));s.R[:,f-2]=mul(q,s.R[:,f-2]);q2=arc(nz(rot(q,a-k)),nz(na-nk));s.R[:,f-1]=mul(q2,mul(q,s.R[:,f-1]))
     def reach(s,f,t,xyz,win=.10):
