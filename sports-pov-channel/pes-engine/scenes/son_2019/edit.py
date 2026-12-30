@@ -44,5 +44,5 @@ json.dump(dict(events=ev,calm=calm),open(f'{P}/ev{p_}.json','w'));print('length'
 if __name__=='__main__':
     sp.run(['python3',E+'/build/sound.py',P+f'/snd{p_}.wav',str(END),P+f'/ev{p_}.json'],check=True)
     if 'join' in sys.argv:
-        open(P+'/ren/all.txt','w').write(''.join(f"file '{p_}{s}.mkv'\n" for s in ORD));sp.run(['ffmpeg','-y','-v','error','-f','concat','-safe','0','-i',P+'/ren/all.txt','-c','copy',P+'/ren/all.mkv'],check=True)
-        sp.run(['bash',E+'/post.sh',P+'/ren/all.mkv',P+f'/snd{p_}.wav',P+('/son_h.mp4' if H else '/son_v.mp4')]+(['1920:1080'] if H else []),check=True)
+        open(P+'/ren/all'+p_+'.txt','w').write(''.join(f"file '{p_}{s}.mkv'\n" for s in ORD));sp.run(['ffmpeg','-y','-v','error','-f','concat','-safe','0','-i',P+'/ren/all'+p_+'.txt','-c','copy',P+'/ren/all'+p_+'.mkv'],check=True)
+        sp.run(['bash',E+'/post.sh',P+'/ren/all'+p_+'.mkv',P+f'/snd{p_}.wav',P+('/son_h.mp4' if H else '/son_v.mp4')]+(['1920:1080'] if H else []),check=True)
