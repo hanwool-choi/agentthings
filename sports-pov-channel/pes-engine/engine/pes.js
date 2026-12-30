@@ -15,7 +15,7 @@ const LIT=`uniform vec3 L0,L1,L2,C0,C1,C2,AM;vec3 lit(vec3 n,vec3 v){vec3 c=AM*(
 export class Pes{
   constructor(canvas,meta){this.m=meta;this.c=canvas;}
   async init(){
-    const m=this.m,r=this.r=new T.WebGLRenderer({canvas:this.c,antialias:!!m.aa,preserveDrawingBuffer:true,stencil:true,powerPreference:'low-power'});r.debug.checkShaderErrors=true;r.setPixelRatio(1);r.setSize(m.w,m.h,false);r.outputColorSpace=T.LinearSRGBColorSpace;r.autoClear=false;
+    const m=this.m,r=this.r=new T.WebGLRenderer({canvas:this.c,antialias:!!m.aa,preserveDrawingBuffer:true,stencil:true,powerPreference:'low-power'});r.debug.checkShaderErrors=true;r.setPixelRatio(1);r.setSize(m.w,m.h,false);const P2=this.p2=m.look==='ps2';this.rw=P2?Math.round(m.w*(m.ir||.5)):m.w;this.rh=P2?Math.round(m.h*(m.ir||.5)):m.h;r.outputColorSpace=T.LinearSRGBColorSpace;r.autoClear=false;
     T.ColorManagement.enabled=false;
     const s=this.s=new T.Scene();this.cam=new T.PerspectiveCamera(20,m.w/m.h,.15,400);
     this.body=await J('body.json');if(this.m.players.some(p=>p.hd))this.bodyhd=await J('body_hd.json');this.heads={};this.tx={};
@@ -23,19 +23,22 @@ export class Pes{
     for(const p of m.players){need.add('kit_'+p.kit+'.png');need.add('boot_'+p.boot+'.png');for(const e of(p.exprs||['n','o']))need.add(`face_${p.head}_${e}.png`);if(isNaN(p.head))need.add(`hair_${p.head}.png`);}
     if(m.stadium.kind==='thfc')for(const n of['boards19.png','boards19b.png','extras.png'])need.add(n);if(m.ball)need.add(m.ball);if(m.net)need.add(m.net);if(m.stadium.ribbon)need.add(m.stadium.ribbon);if(m.flag)need.add(m.flag.tex);
     for(const c of Object.values(m.stadium.crowd))for(const z of(Array.isArray(c)?c:[[0,1,c]]))need.add('crowd_'+z[2]+'.png');
-    await Promise.all([...need].map(async n=>{this.tx[n]=await tex(n,{rep:/grass|mow|worn|boards|net|concrete|crowd|ribbon|hair(?!_)/.test(n),top:/kit_|face_|hair|skin|boot_/.test(n),an:/grass|kit|boards|net|ribbon|flag/.test(n)?4:1});}));
+    this.has2=new Set(this.p2?await J('ps2/list.json'):[]);
+    await Promise.all([...need].map(async n=>{this.tx[n]=await tex(this.p2&&/^(kit_|face_|hair_|crowd_(tot|bur))/.test(n)&&this.has2.has(n)?'ps2/'+n:n,{rep:/grass|mow|worn|boards|net|concrete|crowd|ribbon|hair(?!_)/.test(n),top:/kit_|face_|hair|skin|boot_/.test(n),an:/grass|kit|boards|net|ribbon|flag/.test(n)?4:1});}));
     await Promise.all([...new Set(m.players.map(p=>p.head))].map(async h=>{this.heads[h]=await J(`head_${h}.json`);}));
     const day=m.light==='day';
     const N=(...a)=>new T.Vector3(...a).normalize();
     this.lu=day?{L0:{value:N(...(m.sun||[.55,.75,.35]))},L1:{value:N(-.5,.5,.6)},L2:{value:N(0,.2,-1)},C0:{value:new T.Color(.62,.60,.54)},C1:{value:new T.Color(.12,.13,.15)},C2:{value:new T.Color(.05,.06,.08)},AM:{value:new T.Color(.52,.54,.58)}}
       :{L0:{value:N(.62,.60,.50)},L1:{value:N(-.62,.60,.50)},L2:{value:N(.1,.55,-.83)},C0:{value:new T.Color(.44,.45,.46)},C1:{value:new T.Color(.33,.34,.36)},C2:{value:new T.Color(.30,.31,.33)},AM:{value:new T.Color(.44,.45,.49)}};
+    if(P2&&!m.lights){const q=m.sun||[-.42,.80,.72];this.lu.L0.value=N(...q);this.lu.C0.value=new T.Color(.70,.67,.59);this.lu.L1.value=N(-q[0]*.6-.5,.25,-q[2]);this.lu.C1.value=new T.Color(.10,.12,.16);this.lu.L2.value=N(0,-1,0);this.lu.C2.value=new T.Color(.03,.05,.02);this.lu.AM.value=new T.Color(.47,.48,.52);}
     if(m.lights){const q=m.lights;[0,1,2].forEach(i=>{this.lu['L'+i].value=N(...q[i][0]);this.lu['C'+i].value=new T.Color(...q[i][1]);});this.lu.AM.value=new T.Color(...q[3]);}
     this.sh=day?[[-(m.sun||[.55,.75,.35])[0]/(m.sun||[.55,.75,.35])[1],-(m.sun||[.55,.75,.35])[2]/(m.sun||[.55,.75,.35])[1],.42]]:[[.62,.62,.235],[-.62,.62,.235],[.62,-.62,.235],[-.62,-.62,.235]].map(q=>[q[0]*(m.shLen||1),q[1]*(m.shLen||1),q[2]*(m.shA||1)]);
+    if(P2){const q=m.sun||[-.42,.80,.72];this.sh=[[-q[0]/q[1],-q[2]/q[1],m.shA2??.62]];}
     if(m.stadium.kind!=='none'){this.pitch();if(m.stadium.kind==='thfc')this.thfc();else this.stands();this.goal(0);this.goal(-105,-1);}else this.anim=[];
     this.pl=m.players.map((p,i)=>this.player(p,i));this.mkball();
-    this.hud=new Hud(m);await this.hud.init();if(m.back){const b=new T.CanvasTexture(this.hud.back(m.back));b.colorSpace=T.NoColorSpace;this.bs=new T.Scene();this.bs.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.MeshBasicMaterial({map:b,depthTest:false,depthWrite:false})));}
+    this.hud=new Hud(m);await this.hud.init();if(P2)this.out();if(m.back){const b=new T.CanvasTexture(this.hud.back(m.back));b.colorSpace=T.NoColorSpace;this.bs=new T.Scene();this.bs.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.MeshBasicMaterial({map:b,depthTest:false,depthWrite:false})));}
     // overlay
-    this.ov=new T.Scene();this.oc=new T.OrthographicCamera(-1,1,1,-1,0,1);this.ht=new T.CanvasTexture(this.hud.cv);this.ht.colorSpace=T.NoColorSpace;this.ht.minFilter=this.ht.magFilter=T.NearestFilter;this.ht.generateMipmaps=false;this.ht.premultiplyAlpha=true;
+    this.ov=new T.Scene();this.oc=new T.OrthographicCamera(-1,1,1,-1,0,1);this.ht=new T.CanvasTexture(this.hud.cv);this.ht.colorSpace=T.NoColorSpace;this.ht.minFilter=this.ht.magFilter=P2?T.LinearFilter:T.NearestFilter;this.ht.generateMipmaps=false;this.ht.premultiplyAlpha=true;
     this.ov.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.MeshBasicMaterial({map:this.ht,transparent:true,depthTest:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor})));
     this.fade=new T.Mesh(new T.PlaneGeometry(2,2),new T.MeshBasicMaterial({color:0,transparent:true,depthTest:false}));this.fs=new T.Scene();this.fs.add(this.fade);
   }
@@ -69,9 +72,12 @@ export class Pes{
         return o*mix(1.,.72,smoothstep(.05,.30,px));}
       void main(){float j=texture2D(mw,w/7.3).r-.5,j2=texture2D(mw,w.yx/5.1+.37).r-.5;vec2 uv=vec2((w.x+44.)/88.,(10.-w.y)/125.);float in_=step(abs(w.x),43.9)*step(w.y,9.9)*step(-114.9,w.y);
       vec3 q=texture2D(a,uv).rgb;float mo=texture2D(a,uv+vec2(j*.010,j2*.0072)*${m.stadium.mowZ?'.22':'1.'}).g;
-      vec3 c=mix(${V(P.light||[108,126,74])},${V(P.dark||[88,105,62])},smoothstep(.18,.82,mo)*in_);
+      ${this.p2?`// comb edges between the mown strips, painted blotches
+      float tx=abs(fract(w.y/.30)-.5)*2.+(texture2D(mw,vec2(floor(w.y/.30)*.137,.3)).r-.5)*1.1,tz=abs(fract(w.x/.30)-.5)*2.+(texture2D(mw,vec2(.7,floor(w.x/.30)*.151)).r-.5)*1.1;
+      float mr=texture2D(a,uv+vec2((tx-.5)*.0034,(tz-.5)*.0021)).g;float bl=texture2D(wr,w/13.).r*.6+texture2D(wr,w.yx/4.7+.3).r*.4-.5;
+      vec3 c=mix(${V(P.light)},${V(P.dark)},clamp(mr*${(1/.863).toFixed(3)},0.,1.)*in_);c*=1.+bl*.13;`:`vec3 c=mix(${V(P.light||[108,126,74])},${V(P.dark||[88,105,62])},smoothstep(.18,.82,mo)*in_);`}
       float n=texture2D(g,w/2.3).r*.62+texture2D(g,w.yx/6.1+.21).r*.38-.5;float nb=texture2D(wr,w/21.).r;
-      float we=clamp(q.b*in_*(.35+1.3*nb),0.,1.);c=mix(c,${V(P.worn||[128,124,78])},we*.62);c*=1.+n*${(P.grain||.95).toFixed(2)};c*=.93+.14*nb;
+      float we=clamp(q.b*in_*(.35+1.3*nb),0.,1.);${this.p2?`we=clamp(q.b*in_*2.1*smoothstep(.30,.60,nb*.55+texture2D(wr,w/5.3+.4).r*.45),0.,1.);`:''}c=mix(c,${V(P.worn||[128,124,78])},we*${this.p2?'.78':'.62'});c*=1.+n*${(P.grain||.95).toFixed(2)};c*=.93+.14*nb;
       float ln=lines(w);c=mix(c,${V(P.line||[196,206,186])},ln*${(P.lineA||.74).toFixed(2)}*(.90+.5*n));${P.strip?`float o1=max(abs(w.x)-34.,max(w.y,-105.-w.y));vec3 s1=${V(P.strip)}*(1.+n*.35);c=mix(c,s1,smoothstep(${(P.stripAt||1.15).toFixed(2)},${((P.stripAt||1.15)+.12).toFixed(2)},o1));float o2=max(abs(w.x)-36.55,max(w.y-3.62,-109.2-w.y));c=mix(c,vec3(.20,.205,.215)*(.95+.25*n),step(0.,o2));`:''}
       float out_=${P.strip?'0.*':''}max(step(42.6,abs(w.x)),max(step(10.6,w.y),step(w.y,-115.6)));c=mix(c,vec3(.075,.08,.095)*(.9+.3*n),out_);gl_FragColor=vec4(fg(c,d),1.);}`});
     const geo=new T.PlaneGeometry(150,190,1,P.strip?190:1);geo.rotateX(-Math.PI/2);geo.translate(0,0,-52.5);if(P.strip){const q=geo.attributes.position;for(let i=0;i<q.count;i++)q.setY(i,-Math.min(.48,Math.max(0,q.getZ(i)-1.5)*.225));}this.mesh(geo,mat,0);
@@ -190,9 +196,9 @@ export class Pes{
     if(h.nf)for(const j of h.nf)nm.setXYZ(fo+j,0,.72,.69);
     for(const[s,c,mi]of gr)g.addGroup(s,c,mi);
     const bq=Array.from({length:19},()=>new T.Vector4(0,0,0,1)),bp=b.joint.map(j=>new T.Vector3(...j)),bj=b.joint.map(j=>new T.Vector3(...j)),U={bq:{value:bq},bp:{value:bp},bj:{value:bj},sc:{value:(p.height||1.8)/1.8},root:{value:new T.Vector3()},...this.lu};
-    const tone=p.tone||h.tone||[205,160,130];const mk=(map,tint,o={})=>new T.ShaderMaterial({side:o.ds?T.DoubleSide:T.FrontSide,uniforms:{...U,m:{value:map},ti:{value:new T.Color(...tint)}},vertexShader:VS+LIT+`varying vec2 u;varying vec3 l;varying float d;void main(){u=uv;vec3 w=sk(position),n=sn(normal);l=lit(n,normalize(cameraPosition-w));${o.sp?`vec3 h_=normalize(L0+normalize(cameraPosition-w));l+=vec3(${o.sp})*pow(max(0.,dot(n,h_)),14.);`:''}vec4 p=viewMatrix*vec4(w,1.);d=-p.z;gl_Position=projectionMatrix*p;}`,
+    const tone=p.tone||h.tone||[205,160,130];const mk=(map,tint,o={})=>new T.ShaderMaterial({side:o.ds?T.DoubleSide:T.FrontSide,uniforms:{...U,m:{value:map},ti:{value:new T.Color(...tint)}},vertexShader:VS+LIT+`varying vec2 u;varying vec3 l;varying float d;void main(){u=uv;vec3 w=sk(position${this.p2&&o.kt?'+normal*.012':''}),n=sn(normal);l=lit(n,normalize(cameraPosition-w));${o.sp?`vec3 h_=normalize(L0+normalize(cameraPosition-w));l+=vec3(${o.sp})*pow(max(0.,dot(n,h_)),14.);`:''}vec4 p=viewMatrix*vec4(w,1.);d=-p.z;gl_Position=projectionMatrix*p;}`,
       fragmentShader:`uniform sampler2D m;uniform vec3 ti;varying vec2 u;varying vec3 l;varying float d;${this.fogU()}void main(){vec4 c=texture2D(m,u);${o.at?'if(c.a<.5)discard;':''}gl_FragColor=vec4(fg(min(vec3(1.),c.rgb*ti*l*${(this.m.gain||1.12).toFixed(2)}),d),1.);}`});
-    const hc=h.hairc,face=mk(this.tx[`face_${p.head}_n.png`],[1.16,1.13,1.10],{sp:.05,ds:1});const mats=[mk(this.tx['kit_'+p.kit+'.png'],[1,1,1],p.hd?{ds:1}:{}),mk(this.tx['skin.png'],tone.map(v=>v/205),{sp:.05}),mk(this.tx['boot_'+p.boot+'.png'],[1,1,1],{sp:.18}),face,h.hairtex?mk(this.tx[`hair_${p.head}.png`],[1.08,1.08,1.08],{ds:1,at:1,sp:.06}):mk(this.tx[/shag|curl/.test(p.hair)?'hairw.png':'hair.png'],hc.map(v=>v/255*2.1),{ds:1,at:1,sp:.10}),mk(this.tx['skin.png'],(p.glove||[30,30,34]).map(v=>v/205)),mk(this.tx['skin.png'],(p.cap||[30,30,34]).map(v=>v/205),{ds:1})];
+    const hc=h.hairc,face=mk(this.tx[`face_${p.head}_n.png`],[1.16,1.13,1.10],{sp:.05,ds:1,fc:1});const mats=[mk(this.tx['kit_'+p.kit+'.png'],[1,1,1],p.hd?{ds:1}:{kt:1}),mk(this.tx['skin.png'],tone.map(v=>v/205),{sp:.05}),mk(this.tx['boot_'+p.boot+'.png'],[1,1,1],{sp:.18}),face,h.hairtex?mk(this.tx[`hair_${p.head}.png`],[1.08,1.08,1.08],{ds:1,at:1,sp:.06}):mk(this.tx[/shag|curl/.test(p.hair)?'hairw.png':'hair.png'],hc.map(v=>v/255*2.1),{ds:1,at:1,sp:.10}),mk(this.tx['skin.png'],(p.glove||[30,30,34]).map(v=>v/205)),mk(this.tx['skin.png'],(p.cap||[30,30,34]).map(v=>v/205),{ds:1})];
     const mesh=this.mesh(g,mats,5);
     const sh=this.sh.map(([lx,lz,a],k)=>{const mt=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:U,vertexShader:VS+`varying float a;void main(){vec3 w=sk(position);a=${a.toFixed(3)}*clamp(1.12-w.y*.42,0.15,1.);float y=max(w.y,0.);w=vec3(w.x+y*${lx.toFixed(3)},.012,w.z+y*${lz.toFixed(3)});gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,fragmentShader:`varying float a;void main(){gl_FragColor=vec4(.02,.035,.03,a);}`,
       stencilWrite:true,stencilRef:(id*this.sh.length+k)%254+1,stencilFunc:T.NotEqualStencilFunc,stencilZPass:T.ReplaceStencilOp,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});const s=this.mesh(g,mt,4);return s;});
@@ -221,9 +227,17 @@ export class Pes{
     const vw=m.view&&m.view[i],kk=m.k1?m.k1[i]:0;const gan=c.position.x<-45&&c.position.y>9;if(this.near)this.near.forEach(o=>o.visible=!gan);const nr=gan?24:c.position.y>9?3:.15;if(c.near!==nr){c.near=nr;c.far=nr>1?420:400;c.updateProjectionMatrix();}
     // off-axis window on the measured picture: [px of the original per output px, centre x, centre y] of a 1920x1080 frame
     if(vw){const fp=540/Math.tan(c.fov*Math.PI/360),[z,cx,cy]=vw,n_=c.near;c.projectionMatrix.makePerspective((cx-960-m.w/2*z)/fp*n_,(cx-960+m.w/2*z)/fp*n_,(540-cy+m.h/2*z)/fp*n_,(540-cy-m.h/2*z)/fp*n_,n_,c.far,T.WebGLCoordinateSystem);c.projectionMatrixInverse.copy(c.projectionMatrix).invert();}
-    if(kk){if(!this.rt){this.rt=new T.WebGLRenderTarget(m.w,m.h,{samples:m.aa?4:0,stencilBuffer:true,depthBuffer:true,colorSpace:T.NoColorSpace});this.rt.texture.generateMipmaps=false;this.ws=new T.Scene();this.wm=new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{m:{value:this.rt.texture},k:{value:0},wa:{value:new T.Vector4()}},vertexShader:`varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}`,fragmentShader:`uniform sampler2D m;uniform float k;uniform vec4 wa;varying vec2 u;void main(){vec2 p=wa.xy+(u-.5)*wa.zw,q=p;for(int i=0;i<5;i++)q=p/(1.+k*dot(q,q));gl_FragColor=vec4(texture2D(m,(q-wa.xy)/wa.zw+.5).rgb,1.);}`});this.ws.add(new T.Mesh(new T.PlaneGeometry(2,2),this.wm));}
-      this.wm.uniforms.k.value=kk;if(vw)this.wm.uniforms.wa.value.set((vw[1]-960)/1920,(540-vw[2])/1920,m.w*vw[0]/1920,m.h*vw[0]/1920);else this.wm.uniforms.wa.value.set(0,0,1,m.h/m.w);this.r.setRenderTarget(this.rt);this.r.clear();this.r.render(this.s,c);this.r.setRenderTarget(null);this.r.clear();this.r.render(this.ws,this.oc);}
-    else{this.r.clear();if(this.bs){this.r.render(this.bs,this.oc);this.r.clearDepth();}this.r.render(this.s,this.cam);}
+    if(kk){if(!this.rt){this.rt=new T.WebGLRenderTarget(this.rw,this.rh,{samples:m.aa&&!this.p2?4:0,stencilBuffer:true,depthBuffer:true,colorSpace:T.NoColorSpace});this.rt.texture.generateMipmaps=false;this.ws=new T.Scene();this.wm=new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{m:{value:this.rt.texture},k:{value:0},wa:{value:new T.Vector4()}},vertexShader:`varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}`,fragmentShader:`uniform sampler2D m;uniform float k;uniform vec4 wa;varying vec2 u;void main(){vec2 p=wa.xy+(u-.5)*wa.zw,q=p;for(int i=0;i<5;i++)q=p/(1.+k*dot(q,q));gl_FragColor=vec4(texture2D(m,(q-wa.xy)/wa.zw+.5).rgb,1.);}`});this.ws.add(new T.Mesh(new T.PlaneGeometry(2,2),this.wm));}
+      this.wm.uniforms.k.value=kk;if(vw)this.wm.uniforms.wa.value.set((vw[1]-960)/1920,(540-vw[2])/1920,m.w*vw[0]/1920,m.h*vw[0]/1920);else this.wm.uniforms.wa.value.set(0,0,1,m.h/m.w);this.r.setRenderTarget(this.rt);this.r.clear();this.r.render(this.s,c);this.r.setRenderTarget(this.o1||null);this.r.clear();this.r.render(this.ws,this.oc);}
+    else{this.r.setRenderTarget(this.o1||null);this.r.clear();if(this.bs){this.r.render(this.bs,this.oc);this.r.clearDepth();}this.r.render(this.s,this.cam);}
     this.hud.draw(i,this);this.ht.needsUpdate=true;this.r.render(this.ov,this.oc);if(fade>0){this.fade.material.opacity=fade;this.r.render(this.fs,this.oc);}
+    if(this.o1){this.r.setRenderTarget(null);this.r.clear();this.r.render(this.os,this.oc);}
   }
+  // console output: a small frame buffer with 16-bit colour (4x4 ordered dither per game pixel), then stretched to the picture size
+  out(){const m=this.m;this.o1=new T.WebGLRenderTarget(this.rw,this.rh,{stencilBuffer:true,depthBuffer:true,colorSpace:T.NoColorSpace});this.o1.texture.minFilter=this.o1.texture.magFilter=T.NearestFilter;this.o1.texture.generateMipmaps=false;this.os=new T.Scene();
+    this.os.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{m:{value:this.o1.texture},s:{value:new T.Vector2(this.rw,this.rh)}},vertexShader:`varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}`,fragmentShader:`uniform sampler2D m;uniform vec2 s;varying vec2 u;
+      float by(vec2 p){vec2 a=mod(p,2.),b=mod(floor(p*.5),2.);float f=mod(a.x*2.+a.y*3.,4.),g=mod(b.x*2.+b.y*3.,4.);return (f*4.+g+.5)/16.;}
+      vec3 px(vec2 p){vec3 c=texture2D(m,(p+.5)/s).rgb;return floor(c*${(m.lev||31).toFixed(1)}+by(p))/${(m.lev||31).toFixed(1)};}
+      void main(){vec2 p=u*s-.5,i=floor(p),f=clamp((p-i-.5)*${(m.sharp||1.35).toFixed(2)}+.5,0.,1.);gl_FragColor=vec4(mix(mix(px(i),px(i+vec2(1.,0.)),f.x),mix(px(i+vec2(0.,1.)),px(i+vec2(1.,1.)),f.x),f.y),1.);}`})));}
+
 }

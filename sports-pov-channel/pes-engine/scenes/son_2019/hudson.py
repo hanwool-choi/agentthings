@@ -25,7 +25,7 @@ def fr(t,x):return int(np.argmin(np.abs(np.asarray(t)-x)))
 def A(m,k,t,names):
     setup(m);n=len(t);fps=m['fps'];m['hud']=[dict(type='play',f0=0,f1=n,t0=CLOCK+float(t[0])/25,rate=float((t[1]-t[0])*fps/25),half='1st',score=[2,0],cur=[[0,names.index('SON')]],opp=opp(t,names))]
     if 1:   # wide picture: date and distance stand over his name bar, clear of the runner at the top; GOAL!! between clock and score
-        W=not V(m);Y=dict(tag=820,run=760,goal=128) if W else dict(tag=400,run=425,goal=440);r=np.clip(np.interp(2*np.asarray(t),np.arange(711),run()),0,71.4);m['metre']=np.round(np.where(np.asarray(t)>302.5,71.4,r),2).tolist();a,g=fr(t,64),fr(t,317.5)
+        W=not V(m);Y=dict(tag=862,run=790,goal=128) if W else dict(tag=400,run=425,goal=440);r=np.clip(np.interp(2*np.asarray(t),np.arange(711),run()),0,71.4);m['metre']=np.round(np.where(np.asarray(t)>302.5,71.4,r),2).tolist();a,g=fr(t,64),fr(t,317.5)
         m['hud']+=[dict(type='tagline',f0=4,f1=a-6,s='7 Dec 2019  ·  2–0 up',y=Y['tag'],h=40,**(dict(a='left',x=90) if W else {})),dict(type='metre',f0=a,f1=g,y=Y['run'],max=71.4,**(dict(x=338) if W else {})),dict(type='flash',f0=g,f1=g+9,a=.55),dict(type='hook',f0=g,f1=n,s=['GOAL!!'],y=Y['goal'],h=160 if W else 190,c='#ffd24a',pop=4,**{'in':1,'out':1})]
 def B(m,k):
     setup(m);n=len(k)

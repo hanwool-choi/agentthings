@@ -49,10 +49,14 @@ def kit(name,shirt,sleeve,cuff,collar,shorts,sock,num=None,numc=(255,255,255),la
     if front in('AIA','LOVEBET'):   # width and height in cm, height of the centre above the ground in m, measured on the broadcast picture
         cw,ch,cy=(25.,10.7,1.250) if front=='AIA' else (24.,14.2,1.225);L=(sponsor19.aia() if front=='AIA' else sponsor19.lovebet()).resize((int(cw/60*176*k),int(ch/72*176*k)),Image.LANCZOS);im.paste(Image.new('RGB',L.size,frontc),(int(88*k-L.width/2),int((1-(cy-.80)/.72)*176*k-L.height/2)),L)
     elif front:txt(front,88,72,17 if len(front)<5 else 10.5,frontc or numc,sx=1.12 if len(front)<5 else .95)
-    im=im.resize((1024,512),Image.LANCZOS);a=np.asarray(im).astype('f');S=FF[seed%3][...,None]*amp;lum=a.mean(2,keepdims=True)/255
+    im=im.resize((1024,512),Image.LANCZOS);a=np.asarray(im).astype('f');S=FF[seed%3][...,None]*amp*(1.9 if os.environ.get('PS2') else 1);lum=a.mean(2,keepdims=True)/255
     if under is not None:   # hem of the short sleeve casts a small shadow on the undersleeve
         y=np.arange(512)[:,None,None];S=S.copy();S[:,704:]+=(-.22*np.exp(-np.clip(y-176,0,99)/5.)*(y>=176))[:, :,:]*np.ones((1,320,1))
-    a=a*(1+S*(1.20-.50*lum))+np.clip(S,0,1)*34*(1-lum*.6);a+=rng.normal(0,1.1,a.shape[:2])[...,None];Image.fromarray(np.clip(a,0,255).astype('uint8')).save(A+f'kit_{name}.png')
+    if os.environ.get('PS2'):a=a*(1-.13*lum)*(1+S*1.25)+np.clip(S,0,1)*30
+    else:a=a*(1+S*(1.20-.50*lum))+np.clip(S,0,1)*34*(1-lum*.6)
+    a+=rng.normal(0,1.1,a.shape[:2])[...,None];out=Image.fromarray(np.clip(a,0,255).astype('uint8'))
+    if os.environ.get('PS2'):out.resize((512,256),Image.LANCZOS).quantize(200,dither=Image.NONE).convert('RGB').save(A+f'ps2/kit_{name}.png');return   # stronger painted folds, half size, few colours
+    out.save(A+f'kit_{name}.png')
 W_=(251,251,253);NV=(28,36,78);CL=(142,30,66);SKY=(176,226,240);SOX=[(14,17.5,NV)]
 SKN={7:(216,165,133),20:(150,100,72),27:(176,124,94),17:(84,56,42),6:(84,56,42),24:(80,54,42)}
 SPURS={7:'SON',20:'DELE',27:'LUCAS',17:'SISSOKO',10:'KANE',15:'DIER',4:'ALDERWEIRELD',5:'VERTONGHEN',6:'D. SANCHEZ',24:'AURIER'}

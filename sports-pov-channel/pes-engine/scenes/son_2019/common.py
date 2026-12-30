@@ -19,3 +19,17 @@ def player_meta(names,fine=()):
 def upcam(c,fr):
     """engine camera rows at fractional frames"""
     e=c.engine();k=np.arange(len(e));return CubicSpline(k,e,axis=0)(fr)
+# ---- PS2 look: colours measured on PES6 pictures, one sun, low-poly bodies, small frame buffer
+def look(m):
+    m.update(look='ps2',ir=float(os.environ.get('IR',.5)),aa=0,sun=[-.42,.80,.72],gain=1.0,shA2=.66)
+    m['pitch']=dict(m.get('pitch') or {},light=[121,145,85],dark=[73,91,50],worn=[122,100,62],line=[196,206,176],lineA=.86,grain=.95,strip=[92,108,74]);m['fog']=[.40,.42,.47,.0009]
+    if m.get('stadium',{}).get('kind')=='thfc':m['stadium']=dict(m['stadium'],wear=1.35)
+    for p in m['players']:p['hd']=0
+    return m
+_write=write
+def write(name,m,cam,ball_,net_,P,*a):
+    if os.environ.get('LOOK','ps2')=='ps2':
+        look(m)
+        if name[1:]=='B':   # close-up: the sun stands beside the camera
+            v=np.array(cam[0][:3])-P[0][1][0];r=np.radians(38);x,z=v[0],v[2];s=np.array([x*np.cos(r)+z*np.sin(r),0,-x*np.sin(r)+z*np.cos(r)]);s/=np.linalg.norm(s);m['sun']=[float(s[0]),.95,float(s[2])]
+    return _write(name,m,cam,ball_,net_,P,*a)
