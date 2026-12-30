@@ -24,10 +24,18 @@ S=$PWD/scenes/son_2019; python3 $S/prepare.py /tmp/son && cd /tmp/son && export 
 python3 $S/ext.py
 python3 $S/sceneAll.py A V; python3 $S/sceneB.py V; python3 $S/sceneE.py V; python3 $S/sceneM.py; python3 $S/sceneR.py hook,low,chase,high,net
 python3 $S/renderall.py vR_hook,vM1,vM2,vA,vB,vE,vR_low,vR_chase,vR_high,vR_net,vM3 4
-python3 $S/edit.py join
+python3 $S/edit.py V join
 ```
 
-`son_v.mp4`가 세로 완성본입니다. 가로판은 `V` 대신 `H`로 A~E 장면을 만들고 `editH.py join`을 실행합니다. `scenes/son_2019/recover`에는 원본 영상에서 카메라, 자세, 공을 재는 스크립트와 검사(`checks.py`, `sil.py`)가 있습니다. 이 스크립트들은 원본 영상 프레임(`f/0000.jpg`부터)과 공개 자세 인식 모델이 있어야 돌아가며, 작업 폴더에서 `PYTHONPATH=$S:$S/recover:$S/../../sync`를 주고 실행합니다.
+`son_v.mp4`가 세로 완성본입니다. 가로판(`son_h.mp4`)은 아래처럼 만듭니다. 세로판과 같은 구성에 원본 중계의 리플레이 두 각도(C, D)가 더 들어갑니다.
+
+```bash
+for a in A C D; do python3 $S/sceneAll.py $a H; done; python3 $S/sceneB.py H; python3 $S/sceneE.py H; python3 $S/sceneM.py edit,pre,save H; python3 $S/sceneR.py hook,low,chase,high,net H
+python3 $S/renderall.py sR_hook,sM1,sM2,sM3,sA,sB,sE,sC,sD,sR_low,sR_chase,sR_high,sR_net 4
+python3 $S/edit.py H join
+```
+
+ `scenes/son_2019/recover`에는 원본 영상에서 카메라, 자세, 공을 재는 스크립트와 검사(`checks.py`, `sil.py`)가 있습니다. 이 스크립트들은 원본 영상 프레임(`f/0000.jpg`부터)과 공개 자세 인식 모델이 있어야 돌아가며, 작업 폴더에서 `PYTHONPATH=$S:$S/recover:$S/../../sync`를 주고 실행합니다.
 
 구단 엠블럼은 `build/crest19.py`가 도형으로 새로 그립니다. 스퍼스는 유니폼에 있는 글자 없는 남색 수탉, 번리는 2010~2023년에 쓴 하늘색 방패입니다. 모양은 공개된 그림을 보고 그렸고, 어느 판이 맞는지와 가슴에서의 크기와 위치는 원본 화면으로 확인했습니다. 유니폼에는 `kits19.py`가 넣고, 메뉴·점수판·자막에는 팀 정보의 `crest`에 적힌 그림이 나옵니다. `crest`를 빼면 두 색으로 된 기본 방패가 나옵니다.
 
@@ -50,6 +58,7 @@ python3 $S/edit.py join
 - D의 카메라는 선이 화면에서 최대 48픽셀(1920 기준) 굵기로 보여 자동 검사가 선 가장자리를 짚습니다. 여섯 프레임을 눈으로 확인했을 때 계산한 선은 모두 원본 선 폭 안에 있었습니다.
 - 관절 기준값은 자세 인식 모델이 잰 위치이고, 움직임을 맞출 때 쓴 자료와 같습니다. 그래서 독립된 검증이 아니라 얼마나 잘 따라갔는지를 보여주는 값입니다. 윤곽 겹침은 맞출 때 쓰지 않은 원본 화면으로 쟀습니다.
 - 중계 카메라가 모두 한쪽에 있어서, 몸에 가린 팔과 팔꿈치가 몸에서 벌어진 정도는 원본에서 거의 보이지 않습니다. 손흥민의 팔은 가까운 화면이 있는 구간(A 기준 99~308프레임)에서 `recover/arms.py`로 다시 풀었습니다. 보이는 부분은 원본을 따르고, 가려진 부분은 팔 길이, 팔꿈치가 굽는 방향, 반대쪽 다리와의 엇갈림으로 정합니다.
+- 골키퍼가 달려 나오는 구간(264~300프레임)은 자세 인식이 등을 가슴으로 잘못 봐서 좌우 관절이 바뀌어 있었습니다. `recover/keeper.py`로 바로잡았습니다. 표의 골키퍼 값은 바로잡기 전에 잰 것입니다.
 - 공은 첫 27프레임과 슛 이후를 자동 추적이 놓쳐서 표에서 뺐습니다. 그 구간은 원본 위에 겹쳐 눈으로 확인했습니다.
 - 세리머니와 관중석 화면은 눈으로 맞췄고 수치 검사는 하지 않았습니다. 리플레이 네 각도는 원본에 없는 시점이라 비교 대상이 없습니다.
 
