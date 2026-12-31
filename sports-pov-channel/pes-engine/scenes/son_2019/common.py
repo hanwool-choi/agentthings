@@ -32,4 +32,7 @@ def write(name,m,cam,ball_,net_,P,*a):
         look(m)
         if name[1:]=='B':   # close-up: the sun stands beside the camera
             v=np.array(cam[0][:3])-P[0][1][0];r=np.radians(38);x,z=v[0],v[2];s=np.array([x*np.cos(r)+z*np.sin(r),0,-x*np.sin(r)+z*np.cos(r)]);s/=np.linalg.norm(s);m['sun']=[float(s[0]),.95,float(s[2])]
+    if P and name[1:2] not in('B','E'):   # arms never run through the shirt (B has its own version)
+        from armsout import lift
+        P=[(lift(np.asarray(R,float)),)+tuple(r) for R,*r in P];m['arms']='clear'
     return _write(name,m,cam,ball_,net_,P,*a)
