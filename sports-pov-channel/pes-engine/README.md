@@ -8,7 +8,7 @@
 |---|---|
 | `build/body.py`, `head2.py`, `tex.py` | 선수 몸, 얼굴, 유니폼·잔디·관중 그림 |
 | `build/kits19.py`, `crest19.py`, `fans.py` | 2019년 경기의 유니폼, 두 구단 엠블럼, 관중석 가까이 보이는 팬 |
-| `build/ps2tex.py` | 플스2 화면용으로 작고 색 수가 적은 유니폼·얼굴·머리·관중 그림(`assets/ps2`)을 다시 만듦. 위 그림들을 바꾸면 이것도 다시 실행 |
+| `build/ps2tex.py` | PES6 느낌으로 주름과 명암을 그려 넣은 유니폼·얼굴·머리·관중 그림(`assets/ps2`)을 다시 만듦. 위 그림들을 바꾸면 이것도 다시 실행 |
 | `build/motion_lib.py`, `anim.py` | 공개 동작 자료를 이어 붙이고 발을 고정 |
 | `build/sound.py` | 함성, 킥, 그물, 휘슬 합성 |
 | `engine/` | 화면 그리기, 게임 화면 정보, 메뉴 화면과 6각형 능력치 그래프(`menu.js`), 영상 저장 |
@@ -42,13 +42,13 @@ python3 $S/edit.py H join
 
 유니폼 가슴 글씨는 `build/sponsor19.py`가 원본 화면에서 잰 비율과 크기로 그립니다. 스퍼스는 AIA, 번리는 爱博과 Lovebet입니다. 번리의 한자는 흐린 원본 화면과 후보 글자를 비교해 고른 것이라 다른 자료로 확인하지는 못했습니다. 스폰서 없는 판이 필요하면 `SPONSOR=own python3 build/kits19.py`를 실행한 뒤 다시 렌더링합니다.
 
-### 플스2 화면 느낌 (2026-12-30)
+### 플스2 화면 느낌 (2026-12-31)
 
-`scenes/son_2019/common.py`의 `look()`이 모든 장면에 적용합니다. 이전 모습이 필요하면 `LOOK=old`로 장면을 만들고 영상도 `LOOK=old`로 합칩니다. 움직임 계산을 다시 하지 않고 모습만 바꿀 때는 `relook.py sA,sB`처럼 실행합니다.
+`scenes/son_2019/common.py`의 `look()`이 모든 장면에 적용합니다. 이전 모습이 필요하면 `LOOK=old`로 장면을 만듭니다. 움직임 계산을 다시 하지 않고 모습만 바꿀 때는 `relook.py sA,sB`처럼 실행합니다.
 
-- 화면을 절반 크기(가로판 960×540)로 외곽선 보정 없이 그린 뒤, 색을 채널마다 5비트로 줄이고 늘립니다. 배율은 `IR`로 바꿉니다.
+- 화면은 원래 크기로 외곽선을 다듬어 그립니다. 절반 크기 화면(장면 만들기와 합치기에 모두 `IR=.5`)도 만들어 봤지만 화질이 나빠 보여 쓰지 않습니다.
 - 잔디 색, 줄무늬의 톱니 가장자리, 흙이 드러난 자국, 한 방향의 진한 그림자를 PES6 플레이 화면에서 재서 맞췄습니다.
-- 선수는 각이 보이는 저해상도 몸과, 주름과 명암을 그려 넣은 유니폼을 씁니다. 몸이 이전보다 1.2 cm 두껍게 보입니다. 아래 비교표의 윤곽 겹침은 이 변경 전에 잰 값입니다.
+- 선수 상의는 `python3 build/body.py game`으로 만드는 몸에 맞는 한 장짜리 옷(`assets/body_ps2.json`)입니다. 겨드랑이와 옆구리의 주름은 `kits19.py`의 `cloth()`가 그립니다. 아래 비교표의 윤곽 겹침은 이 변경 전에 잰 값입니다.
 - 게임 화면에서 뽑은 그림이나 글꼴은 쓰지 않았습니다. 글씨는 가장 비슷한 공개 글꼴(DejaVu Sans)을 넓혀 쓴 것이라 원래 게임 글꼴과 완전히 같지는 않습니다.
 
 | 잔디 색(RGB 평균) | PES6 경기 화면 | 우리 화면 | 이전 |
@@ -84,7 +84,7 @@ python3 $S/edit.py H join
 python3 scenes/park_2005.py /tmp/park 720x1280
 engine/render.sh /tmp/park /tmp/park_r 3
 python3 build/sound.py /tmp/park.wav 20.7333 /tmp/park_sound.json
-LOOK=old ./post.sh /tmp/park_r/full.mkv /tmp/park.wav park.mp4
+./post.sh /tmp/park_r/full.mkv /tmp/park.wav park.mp4
 ```
 
 첫 줄에 `--generic`을 붙이면 실존 선수를 닮은 얼굴과 이름 대신 일반 얼굴과 등번호로 나옵니다.

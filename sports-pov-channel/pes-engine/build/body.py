@@ -1,8 +1,9 @@
 """Original low-poly footballer (PS2-era budget): lofted kit, limbs, boots, hands. Bind pose: arms 45 deg down, legs straight.
 Units metres, y up, z forward, x = player's left. Output: assets/body.json (positions, uv, 2-bone weights, triangles per material)."""
 import json,math,os,sys,numpy as np
-HD=len(sys.argv)>1 and sys.argv[1]=='hd'   # the finer body for close-ups: one seamless shirt instead of lofted pieces
-OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','assets','body_hd.json' if HD else 'body.json')
+GAME=len(sys.argv)>1 and sys.argv[1]=='game'   # the seamless shirt cut close to the body, as in the game (assets/body_ps2.json)
+HD=GAME or len(sys.argv)>1 and sys.argv[1]=='hd'   # the finer body for close-ups: one seamless shirt instead of lofted pieces
+OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','assets','body_ps2.json' if GAME else 'body_hd.json' if HD else 'body.json')
 c45=math.cos(math.radians(45))
 B=['pelvis','spine','chest','neck','head','clavL','uarmL','farmL','handL','clavR','uarmR','farmR','handR','thighL','shinL','footL','thighR','shinR','footR']
 AD=np.array([c45,-c45,0.]);SH=np.array([.182,1.435,-.012]);EL=SH+.285*AD;WR=EL+.255*AD+np.array([0,0,.012])
@@ -114,8 +115,12 @@ def tube(g,chart,path,n,side,wf,uvf=None,cap=False,rev=False):
 # ---------- close-up shirt: torso and sleeves as one smooth surface (distance field -> surface net), cut cleanly at hem, neck and cuffs
 def shirt():
     from scipy.interpolate import PchipInterpolator as PC
-    T_=np.array([(.70,.196,.146,.004),(.812,.200,.150,.004),(.90,.198,.147,.003),(.985,.187,.136,.003),(1.07,.179,.127,.004),(1.16,.181,.124,.003),(1.25,.183,.124,.001),(1.33,.184,.120,-.005),(1.395,.181,.109,-.012),(1.432,.172,.097,-.018),(1.460,.150,.088,-.022),(1.480,.118,.080,-.024),(1.498,.082,.072,-.025),(1.516,.066,.066,-.026),(1.60,.060,.060,-.030)]);fT=PC(T_[:,0],T_[:,1:],axis=0)
-    ARM=np.array([(-.12,.046,.066,.0),(-.045,.052,.069,.07),(.015,.055,.070,.17),(.10,.058,.067,.29),(.20,.056,.061,.43),(.27,.055,.058,.53),(.33,.0535,.056,.61),(.42,.049,.050,.74),(.50,.040,.042,.86),(.538,.0355,.039,.93),(.60,.034,.037,1.06)]);fA=PC(ARM[:,0],ARM[:,1:],axis=0);sx=np.array([c45,c45,0])
+    T_=np.array([(.70,.196,.146,.004),(.812,.200,.150,.004),(.90,.198,.147,.003),(.985,.187,.136,.003),(1.07,.179,.127,.004),(1.16,.181,.124,.003),(1.25,.183,.124,.001),(1.33,.184,.120,-.005),(1.395,.181,.109,-.012),(1.432,.172,.097,-.018),(1.460,.150,.088,-.022),(1.480,.118,.080,-.024),(1.498,.082,.072,-.025),(1.516,.066,.066,-.026),(1.60,.060,.060,-.030)])
+    if GAME:T_[:12,1:3]=[(.204,.150),(.206,.151),(.198,.142),(.176,.124),(.164,.112),(.167,.111),(.173,.114),(.177,.113),(.178,.107),(.172,.097),(.150,.088),(.118,.080)]
+    fT=PC(T_[:,0],T_[:,1:],axis=0)
+    ARM=np.array([(-.12,.046,.066,.0),(-.045,.052,.069,.07),(.015,.055,.070,.17),(.10,.058,.067,.29),(.20,.056,.061,.43),(.27,.055,.058,.53),(.33,.0535,.056,.61),(.42,.049,.050,.74),(.50,.040,.042,.86),(.538,.0355,.039,.93),(.60,.034,.037,1.06)])
+    if GAME:ARM[:,1:3]=[(.038,.058),(.044,.061),(.047,.061),(.050,.056),(.050,.054),(.0465,.049),(.045,.047),(.0415,.0425),(.034,.036),(.0315,.0355),(.030,.034)]
+    fA=PC(ARM[:,0],ARM[:,1:],axis=0);sx=np.array([c45,c45,0])
     def dT(p):
         a,b,z0=fT(np.clip(p[...,1],.70,1.60)).T if p.ndim==2 else np.moveaxis(fT(np.clip(p[...,1],.70,1.60)),-1,0);e=2.35;x=np.abs(p[...,0])/a;z=np.abs(p[...,2]-z0)/b;r=(x**e+z**e)**(1/e);g=np.sqrt(((x**(e-1))/a)**2+((z**(e-1))/b)**2)*np.maximum(r,1e-6)**(1-e)+1e-6;return (r-1)/np.maximum(g,1/a*.5)
     def arm(p):
@@ -128,7 +133,7 @@ def shirt():
         """cloth: shallow diagonal folds from the armpits, slack above the hem, sleeve rings"""
         x,y,z=p[...,0],p[...,1],p[...,2];ax=np.abs(x);t,v,w=arm(p);on=np.clip((dT(p)-dA(p))/.05,0,1);ph=np.where(z>0,0,1.7)+np.where(x>0,0,.9)
         f=.0016*np.sin((y*1.0-ax*1.05)*88+ph+1.5*np.sin(ax*23+ph))*np.exp(-((y-1.16)/.13)**2)*np.clip((ax-.05)/.08,0,1)+.0034*np.sin(y*85+3.2*np.sin(x*13+ph)+ph)*np.exp(-((y-.96)/.07)**2)
-        g=.0030*np.sin(t*95+2.2*np.sin(np.arctan2(w,v)*1.+ph)+ph)*(np.exp(-((t-.26)/.08)**2)+.8*np.exp(-((t-.49)/.05)**2)+.5*np.exp(-((t-.07)/.05)**2));return f*(1-on)+g*on
+        g=.0030*np.sin(t*95+2.2*np.sin(np.arctan2(w,v)*1.+ph)+ph)*(np.exp(-((t-.26)/.08)**2)+.8*np.exp(-((t-.49)/.05)**2)+.5*np.exp(-((t-.07)/.05)**2));return (f*(1-on)+g*on)*(.45 if GAME else 1)
     h=.0135;X=np.arange(-.62,.6201,h);Y=np.arange(.785,1.56,h);Z=np.arange(-.205,.206,h);G=np.stack(np.meshgrid(X,Y,Z,indexing='ij'),-1);f=F(G);s_=f<0
     # surface net: one vertex per mixed cell at the mean edge crossing, one quad per crossing edge
     nx,ny,nz=f.shape;acc=np.zeros((nx-1,ny-1,nz-1,3));cnt=np.zeros((nx-1,ny-1,nz-1));E_=[]
@@ -164,7 +169,8 @@ def shirt():
             if z:i=z[0];a,b,c=t[i],t[(i+1)%3],t[(i+2)%3];q=mid(b,c);o+=[[a,b,q],[a,q,c]];continue
             i=[i for i in range(3) if p[i]!=p[(i+1)%3] and p[i]!=p[(i+2)%3]][0];a,b,c=t[i],t[(i+1)%3],t[(i+2)%3];q,r=mid(a,b),mid(a,c);o+=[[a,q,r],[q,b,c],[q,c,r]]
         return np.array(V),np.array(o),np.array(f)
-    neck=lambda p:np.minimum(p[:,1]-(1.499-.36*(p[:,2]+.025)),.112-np.hypot(p[:,0],p[:,2]+.026))
+    NR=.088 if GAME else .112   # widest neck opening; the smaller one gives a round crew neck
+    neck=lambda p:np.minimum(p[:,1]-(1.499-.36*(p[:,2]+.025)),NR-np.hypot(p[:,0],p[:,2]+.026))
     hem=lambda p:.876+.010*np.cos(np.clip(np.arctan2(p[:,0]/.2,p[:,2]/.15),-9,9)*2)-p[:,1]
     cuff=lambda p:np.where(dA(p)<dT(p),arm(p)[0]-.550,-1.)
     arml=lambda p:np.where(p[:,1]>1.0,np.minimum(np.abs(p[:,0])-(.165-.10*np.clip((1.36-p[:,1])/.10,-.4,-.05)),(dT(p)-dA(p))+.030-.075*np.clip((1.350-p[:,1])/.040,0,1)),dT(p)-dA(p))   # under the armpit only the arm itself is sleeve
@@ -220,8 +226,8 @@ def shirt():
         a=2*math.pi*i/n;d=np.array([math.sin(a),0,math.cos(a)]);lo,hi=.02,.16
         for _ in range(30):
             r=(lo+hi)/2;p=cen+d*r;p[1]=1.499-.36*(p[2]+.025);(lo,hi)=(r,hi) if F(p[None])[0]<0 else (lo,r)
-        if r>.112:   # the opening is never wider than this: there the edge runs over the top of the shoulder
-            p=cen+d*.112;lo,hi=1.40,1.60
+        if r>NR:   # the opening is never wider than this: there the edge runs over the top of the shoulder
+            p=cen+d*NR;lo,hi=1.40,1.60
             for _ in range(30):y_=(lo+hi)/2;p[1]=y_;(lo,hi)=(y_,hi) if F(p[None])[0]<0 else (lo,y_)
         A_.append((p.copy(),d))
     near=[wt(int(((V-p)**2).sum(1).argmin())) for p,d in A_]
@@ -250,7 +256,7 @@ def shirt():
         for i in range(n):m.quad('leg',a[i],a[i+1],b[i+1],b[i])
     # cuffs: a turned-in lip so that the edge has thickness; one at the wrist, one for the short sleeve
     for sd,s in((1,'L'),(-1,'R')):
-        for grp,t0,rows in(('long',.550,((.530,1.05),(.553,1.07),(.556,.93),(.50,.60))),('short',SH_,((SH_-.016,1.03),(SH_+.002,1.075),(SH_+.005,.99),(SH_-.03,.80)))):
+        for grp,t0,rows in(('long',.550,((.530,1.05),(.553,1.07),(.556,.93),(.546,.84) if GAME else (.50,.60))),('short',SH_,((SH_-.016,1.03),(SH_+.002,1.075),(SH_+.005,.99),(SH_-.004,.88) if GAME else (SH_-.03,.80)))):
             g=[];rx,rz,_=fA(t0)
             for r,(tt,k_) in enumerate(rows):
                 ln=[]
@@ -310,7 +316,7 @@ for sd,s in((1,'L'),(-1,'R')):
         g=min(1,(.125-y)/.05);return W(**{sh:1-g,ft:g})
     L=lambda y:np.array([np.interp(y,[.085,.505,.925],[.104,.100,.092]),y,np.interp(y,[.085,.25,.36,.505,.925],[-.018,-.014,-.012,.004,.0])])
     # shorts leg
-    P=[(np.array([.078,.955,0]),*((.078,.088) if HD else (.090,.112)),.02),(np.array([.090,.86,.002]),.104,.124,.24),(np.array([.100,.76,.004]),.103,.116,.50),(np.array([.107,.66,.006]),.100,.110,.76),(np.array([.110,.585,.008]),.102,.110,.96),(np.array([.110,.575,.008]),.100,.108,1.),(np.array([.108,.60,.006]),.078,.082,.92)]
+    P=[(np.array([.078,.955,0]),*((.078,.088) if HD else (.090,.112)),.02),(np.array([.090,.86,.002]),*((.094,.112) if GAME else (.104,.124)),.24),(np.array([.100,.76,.004]),.103,.116,.50),(np.array([.107,.66,.006]),.100,.110,.76),(np.array([.110,.585,.008]),.102,.110,.96),(np.array([.110,.575,.008]),.100,.108,1.),(np.array([.108,.60,.006]),.078,.082,.92)]
     def shuv(u,v,sd=sd):   # u=0 outside, .25 front, .5 inside, .75 back (mirrored for the right leg)
         f=u<=.5;x=.5+(.46*(1-2*u) if f else .46*(2*u-1));x=x if sd>0 else 1-x
         return at('shF',1-x,v) if f else at('shB',x,v)

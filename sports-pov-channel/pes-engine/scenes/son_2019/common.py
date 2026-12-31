@@ -21,10 +21,10 @@ def upcam(c,fr):
     e=c.engine();k=np.arange(len(e));return CubicSpline(k,e,axis=0)(fr)
 # ---- PS2 look: colours measured on PES6 pictures, one sun, low-poly bodies, small frame buffer
 def look(m):
-    m.update(look='ps2',ir=float(os.environ.get('IR',.5)),aa=0,sun=[-.42,.80,.72],gain=1.0,shA2=.66)
+    m.update(look='ps2',ir=float(os.environ.get('IR',1)),aa=1,sun=[-.42,.80,.72],gain=1.0,shA2=.66)
     m['pitch']=dict(m.get('pitch') or {},light=[121,145,85],dark=[73,91,50],worn=[122,100,62],line=[196,206,176],lineA=.86,grain=.95,strip=[92,108,74]);m['fog']=[.40,.42,.47,.0009]
     if m.get('stadium',{}).get('kind')=='thfc':m['stadium']=dict(m['stadium'],wear=1.35)
-    for p in m['players']:p['hd']=0
+    for p in m['players']:p['hd']=1
     return m
 _write=write
 def write(name,m,cam,ball_,net_,P,*a):

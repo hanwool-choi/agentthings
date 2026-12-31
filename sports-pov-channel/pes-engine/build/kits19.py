@@ -15,7 +15,25 @@ def fine(seed):
             x,y=r.uniform(.05,.95)*w,r.uniform(.12,.95)*h;L=r.uniform(24,80);a=r.normal(1.2 if y<h*.55 else 1.5,.45)*(1 if x<w/2 else -1);dx,dy=L*math.cos(a),L*math.sin(a);stroke(T,bez((x,y),(x+dx*.5+r.uniform(-9,9),y+dy*.5),(x+dx,y+dy)),r.uniform(2.,4.),r.uniform(.025,.07))
         S[0:h,x0:x0+w]+=T
     return S
-FF=[fine(s) for s in range(3)]
+def cloth(seed):
+    """folds as the game paints them: few, long, strong creases from the armpits and down the sides, with the sides of the body in shade"""
+    r=np.random.default_rng(40+seed);S=np.zeros((512,1024),'f')
+    for x0 in(0,352):
+        T=np.zeros((352,352),'f')
+        for s in(0,1):
+            sx=(lambda v:v) if s==0 else (lambda v:352-v);g=1 if s==0 else -1
+            for k in range(4):y=78+k*22+r.uniform(-7,7);stroke(T,bez((sx(56+r.uniform(0,10)),y),(sx(100+k*5),y+16+r.uniform(0,16)),(sx(138+r.uniform(-14,18)),y+58+r.uniform(-8,34))),r.uniform(6,10),g*r.uniform(.15,.26))
+            for k in range(3):x=66+k*32+r.uniform(-10,10);stroke(T,bez((sx(x),190+r.uniform(-20,30)),(sx(x+r.uniform(-14,14)),262),(sx(x+r.uniform(-16,16)),348)),r.uniform(7,13),g*r.uniform(.13,.23))
+            stroke(T,bez((sx(84),34),(sx(104),66),(sx(136),104)),8,g*r.uniform(.07,.12))
+        for k in range(4):y=258+k*22+r.uniform(-7,7);x=r.uniform(50,150);stroke(T,bez((x,y),(x+40,y+r.uniform(6,30)*(1 if k%2 else -1)),(x+84+r.uniform(0,30),y+r.uniform(18,44)*(1 if k%2 else -1))),r.uniform(6,10),r.uniform(.09,.16))
+        yy,xx=np.mgrid[0:352,0:352]/352.;u=np.abs(xx-.5)*2;T-=.40*np.clip(u-.38,0,1)**1.25*np.clip((yy-.20)/.22,0,1)+.14*np.clip(yy-.5,0,1);S[0:352,x0:x0+352]=T
+    for x0 in(704,864):
+        T=np.zeros((352,160),'f')
+        for k in range(9):y=34+k*34+r.uniform(-9,9);x=r.uniform(4,66);stroke(T,bez((x,y),(x+34,y+r.uniform(6,26)),(x+78,y+r.uniform(-4,34))),r.uniform(5,9),r.uniform(.14,.25))
+        for k in range(3):y=184+k*13;x=r.uniform(20,60);stroke(T,bez((x,y),(x+26,y+r.uniform(-6,6)),(x+60,y+r.uniform(-8,8))),4.5,.22)   # elbow
+        yy,xx=np.mgrid[0:352,0:160];T=T*np.clip((yy-70)/80,0,1)+(.09*np.cos(xx/160*2*math.pi)-.04)*np.clip((yy-90)/90,0,1);S[0:352,x0:x0+160]=T
+    S[352:]=zoom(tex.F[seed%3],2,order=1)[352:]*1.7;return S
+FF=[fine(s) for s in range(3)];FC=[cloth(s) for s in range(3)] if os.environ.get('PS2') else 0
 def kit(name,shirt,sleeve,cuff,collar,shorts,sock,num=None,numc=(255,255,255),label=None,front=None,frontc=None,under=None,sockband=None,shnum=None,piping=None,seed=0,sidepanel=None,armband=None,badge=(250,200,60),skin=None,amp=1.,short=False,crest=None):
     k=K;im=Image.new('RGB',(512*k,256*k),shirt);d=ImageDraw.Draw(im);R=lambda x0,y0,x1,y1,c:d.rectangle([x0*k,y0*k,x1*k-1,y1*k-1],fill=c)
     R(352,0,512,176,sleeve)
@@ -49,13 +67,13 @@ def kit(name,shirt,sleeve,cuff,collar,shorts,sock,num=None,numc=(255,255,255),la
     if front in('AIA','LOVEBET'):   # width and height in cm, height of the centre above the ground in m, measured on the broadcast picture
         cw,ch,cy=(25.,10.7,1.250) if front=='AIA' else (24.,14.2,1.225);L=(sponsor19.aia() if front=='AIA' else sponsor19.lovebet()).resize((int(cw/60*176*k),int(ch/72*176*k)),Image.LANCZOS);im.paste(Image.new('RGB',L.size,frontc),(int(88*k-L.width/2),int((1-(cy-.80)/.72)*176*k-L.height/2)),L)
     elif front:txt(front,88,72,17 if len(front)<5 else 10.5,frontc or numc,sx=1.12 if len(front)<5 else .95)
-    im=im.resize((1024,512),Image.LANCZOS);a=np.asarray(im).astype('f');S=FF[seed%3][...,None]*amp*(1.9 if os.environ.get('PS2') else 1);lum=a.mean(2,keepdims=True)/255
+    im=im.resize((1024,512),Image.LANCZOS);a=np.asarray(im).astype('f');S=(FC if FC else FF)[seed%3][...,None]*amp;lum=a.mean(2,keepdims=True)/255
     if under is not None:   # hem of the short sleeve casts a small shadow on the undersleeve
         y=np.arange(512)[:,None,None];S=S.copy();S[:,704:]+=(-.22*np.exp(-np.clip(y-176,0,99)/5.)*(y>=176))[:, :,:]*np.ones((1,320,1))
-    if os.environ.get('PS2'):a=a*(1-.13*lum)*(1+S*1.25)+np.clip(S,0,1)*30
+    if os.environ.get('PS2'):a=a*(1-.17*lum)*(1+S*1.7)+np.clip(S,0,1)*30
     else:a=a*(1+S*(1.20-.50*lum))+np.clip(S,0,1)*34*(1-lum*.6)
     a+=rng.normal(0,1.1,a.shape[:2])[...,None];out=Image.fromarray(np.clip(a,0,255).astype('uint8'))
-    if os.environ.get('PS2'):out.resize((512,256),Image.LANCZOS).quantize(200,dither=Image.NONE).convert('RGB').save(A+f'ps2/kit_{name}.png');return   # stronger painted folds, half size, few colours
+    if os.environ.get('PS2'):out.save(A+f'ps2/kit_{name}.png');return   # stronger painted folds
     out.save(A+f'kit_{name}.png')
 W_=(251,251,253);NV=(28,36,78);CL=(142,30,66);SKY=(176,226,240);SOX=[(14,17.5,NV)]
 SKN={7:(216,165,133),20:(150,100,72),27:(176,124,94),17:(84,56,42),6:(84,56,42),24:(80,54,42)}
